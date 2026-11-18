@@ -17,7 +17,7 @@ LOG_DIR := $(HOME)/Library/Logs/Kakel
 
 export SIGN_IDENTITY BUNDLE_ID SWIFT_FLAGS
 
-.PHONY: build test app run install verify logs reset-tcc sessions
+.PHONY: build test app run install verify logs icon reset-tcc sessions
 
 build:
 	swift build $(SWIFT_FLAGS)
@@ -45,6 +45,19 @@ install: app
 
 verify:
 	scripts/verify.sh
+
+# Draws the app icon (scripts/make-icon.swift) and packs Resources/AppIcon.icns.
+# Run it after changing the drawing; commit the .icns.
+ICONSET := build/AppIcon.iconset
+icon:
+	mkdir -p $(ICONSET)
+	swift scripts/make-icon.swift build/AppIcon-1024.png
+	@for size in 16 32 128 256 512; do \
+		sips -z $$size $$size build/AppIcon-1024.png --out $(ICONSET)/icon_$${size}x$${size}.png >/dev/null; \
+		double=$$((size * 2)); \
+		sips -z $$double $$double build/AppIcon-1024.png --out $(ICONSET)/icon_$${size}x$${size}@2x.png >/dev/null; \
+	done
+	iconutil -c icns $(ICONSET) -o Resources/AppIcon.icns
 
 # Kakel's own log (DECISIONS D25). The agent reads this, not the system log.
 logs:

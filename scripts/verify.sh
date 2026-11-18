@@ -153,7 +153,15 @@ else
     pass "no KeyboardShortcuts recorder or Shortcut.description in Sources"
 fi
 
-# 8. Strict signature check.
+# 8. The app icon is inside the app and named in Info.plist.
+if [[ -f "$APP/Contents/Resources/AppIcon.icns" ]] \
+    && [[ "$(plutil -extract CFBundleIconFile raw Resources/Info.plist 2>/dev/null)" == "AppIcon" ]]; then
+    pass "app icon is inside the app"
+else
+    fail "app icon missing (Contents/Resources/AppIcon.icns, CFBundleIconFile = AppIcon)"
+fi
+
+# 9. Strict signature check.
 
 if codesign --verify --strict "$APP" 2>/dev/null; then
     pass "codesign --verify --strict passes"

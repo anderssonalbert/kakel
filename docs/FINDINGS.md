@@ -7,8 +7,8 @@ Test results, open items and surprises. Read "Current status" first when you res
 **Where we are**
 
 - Kakel works and is in daily use on the author's Mac. Phases A to 6 are closed. Phase 7 (polish and final check) is in progress.
-- Phase 7 so far: size cycling added at the author's request (D14), reviewed and tested; the README lists every Accessibility call Kakel makes.
-- `make test` passes 152 tests. `make verify` passes 16 checks. The README build from a clean clone works.
+- Phase 7 so far: size cycling added at the author's request (D14), reviewed and tested; the README lists every Accessibility call Kakel makes; Kakel has an app icon (drawn in code, `make icon`).
+- `make test` passes 152 tests. `make verify` passes 17 checks. The README build from a clean clone works.
 - The repo has a private GitHub remote (`origin`). The user pushes; the agent only commits. The history was checked for private data before the first push (2026-11-18).
 
 **Next**
@@ -21,7 +21,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 - R14: logout and login with Launch at login on (the user, any time; registration already works).
 - Accepted for v1, no fix planned: R10 (stale `visibleFrame` right after a Dock change), R11 (shortcuts work during Mission Control), R12 (Restore tested in one app only; fix if the user sees it fail).
-- After v1: centering on Next/Previous Display, moving the pointer with the window, window snapshots if development needs them. See "After v1".
+- After v1: a Liquid Glass icon from Icon Composer (replaces `AppIcon.icns`), centering on Next/Previous Display, moving the pointer with the window, window snapshots if development needs them. See "After v1".
 - `/ultrareview`: optional, once the whole project is done (the user's choice).
 - The author's Mac: the unused `debugSnapshots` setting and `~/Library/Logs/Kakel/snapshots/` can be deleted.
 - Outside this repo: Clip has the dead-key bug fixed here (Phase 4 review, finding 2).

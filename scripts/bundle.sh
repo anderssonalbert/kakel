@@ -19,6 +19,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/KakelApp" "$APP/Contents/MacOS/Kakel"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 # No KeyboardShortcuts resource bundle (DECISIONS D20): Kakel never calls the
 # code that reads it. verify.sh check 7 enforces that.

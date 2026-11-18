@@ -196,8 +196,8 @@ If nono cannot limit `open` to Kakel: do not allow `open` at all. The user runs 
 kakel/
   CLAUDE.md
   Makefile, local.mk (git-ignored), Package.swift, Package.resolved
-  Resources/Info.plist
-  scripts/bundle.sh, verify.sh, export-sessions.py
+  Resources/Info.plist, AppIcon.icns
+  scripts/bundle.sh, verify.sh, make-icon.swift, export-sessions.py
   docs/DECISIONS.md, PLAN.md, FINDINGS.md
   NOTICE.md                              Rectangle MIT notice
   reference/                             git-ignored: rectangle/, clip/
@@ -255,6 +255,7 @@ kakel/
 ## 10. Change log
 
 **2026-11-18, Phase 7**
+- App icon (the user): four white tiles on a blue rounded square, drawn in code (`scripts/make-icon.swift`, plain shapes: Apple's license does not allow SF Symbols in app icons). `make icon` packs `Resources/AppIcon.icns`; `bundle.sh` copies it; `make verify` checks it. A Liquid Glass icon from Icon Composer can replace it later.
 - Size cycling moves into v1 (the user's request): D14 now cycles as in the author's Rectangle. `RestoreHistory` became `WindowHistory`, which also keeps the last action per window.
 
 **2026-11-18, Phase 4**

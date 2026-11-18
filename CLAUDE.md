@@ -27,8 +27,8 @@ If a task seems to need a dependency, an entitlement, a private API, network acc
 - `Sources/KakelCore`: pure logic (actions, layout math, gaps, coordinates, screens, display transfer, restore history, shortcut rules). No AppKit. `Sendable` value types.
 - `Sources/KakelApp`: AppKit and SwiftUI app (status item, Accessibility, executor, hotkeys, settings). Default `MainActor` isolation.
 - `Tests/KakelCoreTests`: unit tests for everything in `KakelCore`.
-- `Resources`: `Info.plist`.
-- `scripts`: `bundle.sh`, `verify.sh`, `export-sessions.py`.
+- `Resources`: `Info.plist`, `AppIcon.icns` (made by `make icon`).
+- `scripts`: `bundle.sh`, `verify.sh`, `make-icon.swift`, `export-sessions.py`.
 - `docs`: `DECISIONS.md`, `PLAN.md`, `FINDINGS.md`.
 - `reference/` (git-ignored, read only):
   - `reference/rectangle`: Rectangle at commit `8ab33d0`.
@@ -40,8 +40,9 @@ If a task seems to need a dependency, an entitlement, a private API, network acc
 - `make app`: release build, assemble `build/Kakel.app`, sign with the Apple Development identity
 - `make run`: open `build/Kakel.app`
 - `make install`: quit Kakel, copy to `~/Applications/Kakel.app`, open it
-- `make verify`: signature, entitlements, dependencies, forbidden APIs, logging rule, linked libraries, no KeyboardShortcuts recorder
+- `make verify`: signature, entitlements, dependencies, forbidden APIs, logging rule, linked libraries, no KeyboardShortcuts recorder, app icon
 - `make logs`: `tail -n 200 ~/Library/Logs/Kakel/kakel.log`
+- `make icon`: draw the app icon (`scripts/make-icon.swift`) and pack `Resources/AppIcon.icns`. Commit the `.icns`.
 - `make reset-tcc`: `tccutil reset Accessibility local.boalbert.kakel`. **Ask the user first.** It removes the permission, and only the user can grant it again.
 - `make sessions`: export Claude Code sessions to `docs/sessions/`
 
