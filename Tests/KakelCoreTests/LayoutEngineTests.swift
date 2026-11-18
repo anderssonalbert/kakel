@@ -108,6 +108,16 @@ struct LayoutEngineTests {
         #expect(layout(.center, on: screen) == rect(2592, 323, 400, 300))
     }
 
+    @Test("A size setting out of range still gives a window on the screen")
+    func settingsOutOfRange() {
+        #expect(LayoutSettings(gapSize: 500, almostMaximizeRatio: 0).gapSize == 30)
+        #expect(LayoutSettings(almostMaximizeRatio: 0).almostMaximizeRatio == 0.5)
+        #expect(LayoutSettings(almostMaximizeRatio: 1.5).almostMaximizeRatio == 1.0)
+        #expect(LayoutSettings(gapSize: -5, almostMaximizeRatio: .nan) == LayoutSettings())
+        let huge = LayoutSettings(almostMaximizeRatio: 1.5)
+        #expect(layout(.almostMaximize, on: TestScreens.small, settings: huge) == TestScreens.small.visibleFrame)
+    }
+
     @Test("Almost Maximize follows the size setting")
     func almostMaximizeRatio() {
         let settings = LayoutSettings(almostMaximizeRatio: 0.8)
