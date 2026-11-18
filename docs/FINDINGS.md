@@ -6,7 +6,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 to 5 are closed. Phase 6 code is done; its manual checks are open.
+- Phases 0 to 5 are closed. Phase 6 passes, except two checks the user does later: logout/login with Launch at login on (R14), and colors and blur by eye. Open questions: README Motivation text, license.
 - Later, after v1: see "After v1".
 - `make test` passes 137 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
@@ -47,7 +47,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 6 | Done, reviewed | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Open |
+| 6 | Done, reviewed | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Pass, except logout/login (later) and the color check |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -114,10 +114,10 @@ Displays, from the log (visible frames, Accessibility coordinates): the laptop a
 - [x] Restore, one app: Left Half, Maximize, Restore puts the window back where it was before Left Half. Restore on a window Kakel never moved beeps and moves nothing. **Pass (the user, 2026-11-18).** Log: Finder `restore … match`, then `skipped: Kakel never moved this window`.
 
 ### Phase 6
-- [ ] Each page (General, Shortcuts, Layout, About) matches the look of Clip's settings. The user sends screenshots; the agent compares layout and text with `reference/clip/docs/images/settings.png`; the user confirms colors and blur.
-- [ ] Gap 10: Left Half leaves a 10 pt gap at the screen edges and 5 pt next to a Right Half window (agent checks the log).
-- [ ] Almost Maximize at 80 % gives a window 80 % of the screen size, centered (agent checks the log).
-- [ ] Launch at login on, log out, log in: Kakel is in the menu bar (R14).
+- [x] Each page (General, Shortcuts, Layout, About) matches the look of Clip's settings. **Pass (agent, from the author's screenshots, 2026-11-18):** sidebar groups, page header tile, grouped sections and status row match `reference/clip/docs/images/settings.png`. Found: General said "macOS cannot find Kakel" for an installed app never registered; fixed (macOS reports `.notFound` then). Colors and blur: The user to confirm.
+- [x] Gap: Left Half leaves a full gap at the screen edges and half a gap next to a Right Half window. **Pass (the user, 2026-11-18, gap 8).** Log (agent): external display, Left Half `2064,-334 1268x1394`, Right Half `3340,-334 1268x1394`: 8 pt from each edge, 8 pt between them, both `match`.
+- [x] Almost Maximize at 80 % gives a window 80 % of the screen size, centered. **Pass (the user, 2026-11-18).** Log: `layout: gap 8, almost maximize 80%`.
+- [ ] Launch at login on, log out, log in: Kakel is in the menu bar (R14). Registration works: log `launch at login: enabled` (2026-11-18), and macOS showed its login item notice. **Logout and login: not yet tested** (the user, later).
 - [x] The README builds the app from a clean clone (agent, inside the sandbox). **Pass (agent, 2026-11-18):** `git clone`, `local.mk` from `security find-identity`, then `make test` (137 pass), `make app` (signed), `make verify` (all pass). `make install` is the author's step.
 
 ## Sandbox test (R19, DECISIONS section 6)

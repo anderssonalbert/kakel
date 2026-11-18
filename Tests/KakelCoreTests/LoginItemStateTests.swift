@@ -16,8 +16,8 @@ struct LoginItemStateTests {
         #expect(!LoginItemState.notFound.isRequested)
     }
 
-    @Test("A Kakel that macOS cannot find says how to fix it")
-    func notFound() {
-        #expect(LoginItemState.notFound.detail.contains("make install"))
+    @Test("A Kakel that was never registered reads as off, not as missing")
+    func neverRegistered() {
+        #expect(LoginItemState.notFound.detail == LoginItemState.off.detail)
     }
 }

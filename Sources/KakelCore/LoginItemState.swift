@@ -7,7 +7,9 @@ public enum LoginItemState: Sendable, Equatable {
     case requiresApproval
     /// Not registered.
     case off
-    /// macOS cannot find the app, for example when it runs from `build/`.
+    /// macOS reports `.notFound`. It does so for an installed app that was never
+    /// registered (seen on the author's Mac, Phase 6), so the page treats it like `off`.
+    /// A real failure shows as an error when the user turns the toggle on.
     case notFound
 
     /// The toggle shows on for both `enabled` and `requiresApproval`: Kakel asked
@@ -21,8 +23,7 @@ public enum LoginItemState: Sendable, Equatable {
         switch self {
         case .enabled: "Kakel starts when you log in."
         case .requiresApproval: "Allow Kakel in System Settings → General → Login Items."
-        case .off: "Kakel does not start when you log in."
-        case .notFound: "macOS cannot find Kakel. Install it with make install, then try again."
+        case .off, .notFound: "Kakel does not start when you log in."
         }
     }
 
