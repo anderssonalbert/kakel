@@ -6,10 +6,10 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 to 6 are closed, except one Phase 6 check the user does later: logout/login with Launch at login on (R14). Next: Phase 7 (polish and one day of use), after the author's go.
+- Phases 0 to 6 are closed, except one Phase 6 check the user does later: logout/login with Launch at login on (R14). Phase 7: size cycling added (D14), README explains the Accessibility calls exactly. Next: The user tests cycling, then one day of use.
 - README Motivation: fine for now (the user). License: MIT, as Clip.
 - Later, after v1: see "After v1".
-- `make test` passes 137 tests. `make verify` passes 16 checks.
+- `make test` passes 150 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -121,6 +121,12 @@ Displays, from the log (visible frames, Accessibility coordinates): the laptop a
 - [ ] Launch at login on, log out, log in: Kakel is in the menu bar (R14). Registration works: log `launch at login: enabled` (2026-11-18), and macOS showed its login item notice. **Logout and login: not yet tested** (the user, later).
 - [x] The README builds the app from a clean clone (agent, inside the sandbox). **Pass (agent, 2026-11-18):** `git clone`, `local.mk` from `security find-identity`, then `make test` (137 pass), `make app` (signed), `make verify` (all pass). `make install` is the author's step.
 
+### Phase 7
+- [ ] Size cycling, as in the author's Rectangle (D14): halves ½ → ⅔ → ⅓ → ½; corner widths the same; First Third → Center → Last; Last Third the other way; First Two Thirds ↔ Last Two Thirds; a moved window starts over. Log lines show `leftHalf ⅔`, `firstThird → centerThird` (agent checks).
+- [ ] One day of normal use with no crash and no stuck hotkey.
+- [ ] `make logs` after that day shows `match` for normal apps (agent checks).
+- [ ] `FINDINGS.md` lists every manual check with a date and a result.
+
 ## Sandbox test (R19, DECISIONS section 6)
 
 Run by the agent inside the `kakel` profile, 2026-11-18.
@@ -159,8 +165,7 @@ Other results from Phase A:
 
 ## After v1
 
-The user wants these after the first stable version (2026-11-18):
-- **Size cycling** on repeated side actions (½, ⅔, ⅓), as in the author's Rectangle. Important to the user. v1 keeps D14: a repeat gives the same result.
+The user wants these after the first stable version (2026-11-18). Size cycling moved into v1 in Phase 7 (D14).
 - **Centering** on Next/Previous Display, as in the author's Rectangle. v1 keeps D11: the window keeps its spot.
 - **Moving the pointer** with the window to the other display.
 

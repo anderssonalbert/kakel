@@ -18,7 +18,7 @@ Read `docs/DECISIONS.md` and `docs/PLAN.md` before you start. Work one phase at 
 - **No network code.** Never use `URLSession`, `URLRequest`, `NWConnection`, sockets or `import Network`.
 - **Logging:** `os.Logger`, mirrored to `~/Library/Logs/Kakel/kakel.log` (DECISIONS D25). No `print` or `NSLog`. Never log window titles or other content from other apps. Log the action, the app's bundle ID, frames and errors. Mark these values `privacy: .public`.
 - **No URL schemes, App Intents, notifications, AppleScript, Services or XPC.**
-- **Out of scope:** drag-to-snap, repeat cycling, Todo mode, Stage Manager handling, animation, auto-update, localization, Rectangle Pro features.
+- **Out of scope:** drag-to-snap, Todo mode, Stage Manager handling, animation, auto-update, localization, Rectangle Pro features.
 
 If a task seems to need a dependency, an entitlement, a private API, network access, or a change to these rules: **stop and ask the user.**
 

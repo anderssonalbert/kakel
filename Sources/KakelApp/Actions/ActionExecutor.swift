@@ -7,9 +7,10 @@ import KakelCore
 
 /// Runs one action on the front window of an app (PLAN Phase 3):
 /// window → screen → `LayoutEngine` (with gaps) → flip → write → read back →
-/// clamp → `RestoreHistory`. Logs one line per action. Beeps when nothing moves.
+/// clamp → `WindowHistory`. Logs one line per action. Beeps when nothing moves.
+/// A repeated press cycles (D14, `RepeatCycle`).
 final class ActionExecutor {
-    private var history = RestoreHistory<AXUIElement>()
+    private var history = WindowHistory<AXUIElement>()
 
     /// Read on each action. Phase 6 connects the settings page.
     var settings: () -> LayoutSettings = { .standard }
@@ -41,26 +42,32 @@ final class ActionExecutor {
         }
 
         let target: CGRect
+        let layout: WindowAction
+        var fraction = RepeatCycle.sizes[0]
         if action == .restore {
             guard let saved = history.restoreFrame(window.element) else {
                 return skip(action, appID, .noRestoreFrame)
             }
             target = saved
+            layout = action
         } else {
-            guard let calculated = LayoutEngine.calculate(
+            let last = history.willApply(window.element, currentFrame: current)
+            guard let placement = LayoutEngine.place(
                 action: action, windowFrame: Coordinates.flip(current, primaryMaxY: primaryMaxY),
-                screen: screen, allScreens: screens, settings: settings) else {
+                screen: screen, allScreens: screens, settings: settings, last: last) else {
                 return skip(action, appID, .noOtherDisplay)
             }
-            target = Coordinates.flip(calculated, primaryMaxY: primaryMaxY)
-            history.willApply(window.element, currentFrame: current)
+            target = Coordinates.flip(placement.rect, primaryMaxY: primaryMaxY)
+            layout = placement.layout
+            fraction = placement.fraction
         }
 
         // The display the window was meant for, for the clamp and the log (D6). A frame on
         // no screen (Restore can bring one back) counts as staying on the current display.
         let landing = ScreenMath.screenOverlapping(Coordinates.flip(target, primaryMaxY: primaryMaxY), in: screens)
         let targetScreen = landing ?? screen
-        let move = Move(action: action, window: window, current: current, target: target,
+        let move = Move(action: action, layout: layout, cycleSize: RepeatCycle.sizeName(fraction),
+                        window: window, current: current, target: target,
                         visible: Coordinates.flip(targetScreen.visibleFrame, primaryMaxY: primaryMaxY),
                         sourceScreen: targetScreen.frame != screen.frame ? screen : nil,
                         resizable: window.isResizable, gap: settings.gapSize)
@@ -87,6 +94,10 @@ final class ActionExecutor {
     /// One action after its target is known.
     private struct Move {
         let action: WindowAction
+        /// The shape used: `action`, or the one a repeat cycled to.
+        let layout: WindowAction
+        /// "⅔" or "⅓" for a cycled half or corner, for the log.
+        let cycleSize: String?
         let window: AXWindow
         let current: CGRect
         let target: CGRect
@@ -154,12 +165,13 @@ final class ActionExecutor {
             clamped = true
         }
         if move.action != .restore, let final {
-            history.didApply(move.window.element, resultingFrame: final)
+            history.didApply(move.window.element, resultingFrame: final, pressed: move.action, layout: move.layout)
         }
         Log.write(.action(ActionReport(action: move.action, bundleID: move.window.bundleID,
                                        visibleFrame: move.visible, current: move.current,
                                        calculated: move.target, resulting: final,
-                                       clamped: clamped, retries: retries)))
+                                       clamped: clamped, retries: retries,
+                                       layout: move.layout, cycleSize: move.cycleSize)))
     }
 
     private func skip(_ action: WindowAction, _ bundleID: LogToken, _ reason: SkipReason) {

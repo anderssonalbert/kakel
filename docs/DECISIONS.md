@@ -4,7 +4,7 @@ Kakel is a personal, native macOS window manager. It copies the keyboard-shortcu
 
 - Target: macOS Tahoe 26.6.2. Swift 6.3, Xcode 26 toolchain (no Xcode project).
 - Scope IN: window actions from global shortcuts, a menu bar menu, a settings window.
-- Scope OUT: drag-to-snap, repeat cycling, Todo mode, Stage Manager handling, animation, auto-update, localization, URL scheme.
+- Scope OUT: drag-to-snap, Todo mode, Stage Manager handling, animation, auto-update, localization, URL scheme.
 
 Labels:
 - **(verified in code)**: confirmed in Rectangle, Clip or KeyboardShortcuts source at the pinned commit.
@@ -61,8 +61,8 @@ Rectangle's keyboard path: hotkey → `ShortcutManager.execute` → `WindowManag
 | D10 | Display order | Sort by `frame.minX`, then by `frame.maxY` (top first). Wrap around. | Rectangle offers this as `ScreenOrdering.minX`. Its default `.yThenMinX` (horizontal bands, top first) is more complex (verified in code). |
 | D11 | Next/previous display | Port `DisplayTransfer.transferredRect` with `edgeTolerance = 4 + gapSize`. | Rectangle's default (verified in code). Edges that touch the source screen stay against the target's edges. Other windows keep size and relative center. |
 | D12 | Gaps | One setting `gapSize` (default 0). Apply to halves, corners, thirds, two-thirds and Maximize. Not to Almost Maximize, Center, Restore or display moves. | `WindowAction.gapsApplicable` and `gapSharedEdge` with Rectangle's defaults (verified in code). |
-| D13 | Restore | Pure `RestoreHistory<Key: Hashable>` in `KakelCore`. The app uses `AXUIElement` as the key. Save the current frame before an action when there is no entry, or when the window moved since Kakel last placed it. Restore writes size → position → size. | `WindowManager.reconcileHistory` and `restore` (verified in code). `AXUIElement` is Hashable through `CFHash`/`CFEqual`. Rectangle uses `CFHash` as its fallback window ID (verified in code). History is lost on quit. That is acceptable. |
-| D14 | Repeat behavior | No cycling. A repeated action gives the same result. | Rectangle's default `.resize` cycles halves through 1/2, 2/3, 1/3 and adds much state (verified in code). |
+| D13 | Restore | Pure `WindowHistory<Key: Hashable>` in `KakelCore` (named `RestoreHistory` until Phase 7). The app uses `AXUIElement` as the key. Save the current frame before an action when there is no entry, or when the window moved since Kakel last placed it. Restore writes size → position → size. | `WindowManager.reconcileHistory` and `restore` (verified in code). `AXUIElement` is Hashable through `CFHash`/`CFEqual`. Rectangle uses `CFHash` as its fallback window ID (verified in code). History is lost on quit. That is acceptable. |
+| D14 | Repeat behavior | Cycling as in the author's Rectangle (mode "cycle sizes on side actions", sizes ½ ⅔ ⅓, corners expand horizontally). Halves: ½ → ⅔ → ⅓ → ½. Corners: the width cycles the same way at half height. First Third → Center Third → Last Third; Last Third the other way. First Two Thirds ↔ Last Two Thirds. A window moved since, or restored, starts over. `KakelCore.RepeatCycle` and `WindowHistory` (the last action and its press count per window). | The author's choice (Phase 7, 2026-11-18), before the day of use; it replaced the earlier "no cycling". Ported from Rectangle's `.resize` mode (`RepeatedExecutionsCalculation`, `CycleSize`, the thirds calculations) (verified in code). |
 | D15 | Settings storage | KeyboardShortcuts stores shortcuts (keys `KeyboardShortcuts_<name>`). A small `Settings` struct over `UserDefaults` for `gapSize` and `almostMaximizeRatio`. | Same pattern as Clip's `SettingsStore` (verified in Clip). |
 | D16 | Launch at login | Copy Clip's `Sources/ClipApp/Settings/LaunchAtLogin.swift` (`SMAppService.mainApp`). Read `.status` each time. | Same API as Rectangle (verified in code). Works in Clip (to test from `~/Applications`, see R14). |
 | D17 | Settings window | Reuse Clip's System Settings-style window: `SettingsWindowController`, `SettingsComponents`, the pane enum pattern of `SettingsView`. Pages: General, Shortcuts, Layout, About. Open it with `NSApp.activate()`, `makeKeyAndOrderFront`, `orderFrontRegardless`. | The author's choice. The look is done and tested. Clip solved "window opens behind other apps" with these three calls (verified in Clip). |
@@ -209,7 +209,8 @@ kakel/
     ScreenMath.swift                     screenContaining, ordered, next/previous
     DisplayTransfer.swift                port of Rectangle's DisplayTransfer
     Clamp.swift                          port of WindowFrameBounds.constrained
-    RestoreHistory.swift                 generic restore logic
+    WindowHistory.swift                  restore frames and the last action per window (D13, D14)
+    RepeatCycle.swift                    size cycling (D14)
     ShortcutRules.swift                  duplicates and key rules
   Sources/KakelApp/
     main.swift, AppDelegate.swift, Log.swift
@@ -253,11 +254,14 @@ kakel/
 
 ## 10. Change log
 
+**2026-11-18, Phase 7**
+- Size cycling moves into v1 (the user's request): D14 now cycles as in the author's Rectangle. `RestoreHistory` became `WindowHistory`, which also keeps the last action per window.
+
 **2026-11-18, Phase 4**
 - Default shortcuts are the author's Rectangle shortcuts (section 3).
 - The user kept the key rules (D23), although the author's Rectangle has "Remove keyboard shortcut restrictions" on.
 - Window snapshots removed (D27, R20): the images came out blank. The user sends screenshots instead. They can come back if development needs them.
-- After v1, not in the first stable version (the author's choice): size cycling on repeated halves (D14 stays for v1), centering on Next/Previous Display (D11 stays for v1), moving the pointer with the window.
+- After v1, not in the first stable version (the author's choice): centering on Next/Previous Display (D11 stays for v1), moving the pointer with the window.
 
 **2026-11-18, Phase 0**
 - R19 confirmed: the agent has no `open` grant. The user launches Kakel (D26, section 6 fallback).

@@ -82,7 +82,7 @@ Other:
 - `WindowAction`: 19 cases with stable raw strings (`"leftHalf"`). These become the KeyboardShortcuts names. Default shortcut data per case (DECISIONS section 3).
 - `LayoutEngine.calculate(action:windowFrame:screen:allScreens:settings:) -> CGRect?` in Cocoa coordinates. `nil` for Restore, and for display moves with one screen.
 - `Gaps`, `Coordinates`, `ScreenMath`, `DisplayTransfer`, `Clamp` (DECISIONS section 8).
-- `RestoreHistory<Key: Hashable>`: `willApply(key, currentFrame)`, `didApply(key, resultingFrame)`, `restoreFrame(key)` (D13).
+- `RestoreHistory<Key: Hashable>` (now `WindowHistory`): `willApply(key, currentFrame)`, `didApply(key, resultingFrame)`, `restoreFrame(key)` (D13).
 - `ShortcutRules`: duplicates across actions, plus Clip's key rules (D23).
 
 **Tests:**
@@ -124,7 +124,7 @@ Other:
 **Build:**
 - `AXWindow`: front window (D5), frame read, `setFrame` with size → position → size inside the enhanced-UI wrapper (D7), settable check, role check, messaging timeout (D22).
 - `ScreenProvider`: `NSScreen.screens` → `[ScreenInfo]`, `primaryMaxY`. Read on every action.
-- `ActionExecutor.run(action)`: window → screen → `LayoutEngine` (applies gaps) → flip → write → read back → clamp → `RestoreHistory`. Log one line per action (D25). Beep when there is no window.
+- `ActionExecutor.run(action)`: window → screen → `LayoutEngine` (applies gaps) → flip → write → read back → clamp → `WindowHistory`. Log one line per action (D25). Beep when there is no window.
 - Menu: one item per action, grouped (halves, corners, thirds, maximize/center, restore, displays), then "Settings…" (disabled until Phase 4), then "Quit Kakel".
 
 **Acceptance (manual: The user clicks the menu items):**
@@ -165,7 +165,7 @@ If the user has only one display, test the display part with an external display
 **Build:**
 - `ActionExecutor`: convert the AX frame to Cocoa, pick the screen (D9), calculate, flip with `screens[0]`, cross-display retry (D6), clamp.
 - Next and Previous Display with `DisplayTransfer` (D11).
-- Restore with `RestoreHistory` keyed by `AXUIElement` (D13).
+- Restore with `WindowHistory` keyed by `AXUIElement` (D13).
 
 **Acceptance (manual):**
 - With two displays, one placed lower or higher than the other: every action lands on the display that holds most of the window.

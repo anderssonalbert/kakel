@@ -9,16 +9,26 @@ import CoreGraphics
 
 /// Where each action puts a window (DECISIONS section 3). Pure math, Cocoa coordinates.
 public enum LayoutEngine {
-    /// The new window frame, with gaps applied where the action uses them.
+    /// The new window frame for a first press, with gaps applied where the action
+    /// uses them. Same as `place(…, last: nil)`.
     ///
     /// - Parameters:
     ///   - windowFrame: the window's current frame.
     ///   - screen: the screen the window is on (`ScreenMath.screenContaining`).
     ///   - allScreens: every screen, for Next and Previous Display.
-    /// - Returns: `nil` for Restore (the app reads `RestoreHistory`), and for a
+    /// - Returns: `nil` for Restore (the app reads `WindowHistory`), and for a
     ///   display move when there is no other screen.
     public static func calculate(action: WindowAction, windowFrame: CGRect, screen: ScreenInfo,
                                  allScreens: [ScreenInfo], settings: LayoutSettings) -> CGRect? {
+        place(action: action, windowFrame: windowFrame, screen: screen, allScreens: allScreens,
+              settings: settings, last: nil)?.rect
+    }
+
+    /// The new window frame and the shape used. `last` is Kakel's last action on this
+    /// window (`WindowHistory.willApply`); a repeated press cycles (D14, `RepeatCycle`).
+    public static func place(action: WindowAction, windowFrame: CGRect, screen: ScreenInfo,
+                             allScreens: [ScreenInfo], settings: LayoutSettings,
+                             last: LastAction?) -> Placement? {
         let visible = screen.visibleFrame
         switch action {
         case .restore:
@@ -28,34 +38,39 @@ public enum LayoutEngine {
                 ? ScreenMath.next(after: screen, in: allScreens)
                 : ScreenMath.previous(before: screen, in: allScreens)
             guard let target else { return nil }
-            return displayMove(windowFrame: windowFrame, from: visible, to: target.visibleFrame, settings: settings)
+            return Placement(rect: displayMove(windowFrame: windowFrame, from: visible, to: target.visibleFrame,
+                                               settings: settings), layout: action)
         case .almostMaximize:
-            return almostMaximize(in: visible, ratio: settings.almostMaximizeRatio)
+            return Placement(rect: almostMaximize(in: visible, ratio: settings.almostMaximizeRatio), layout: action)
         case .center:
-            return center(windowFrame, in: visible)
+            return Placement(rect: center(windowFrame, in: visible), layout: action)
         case .leftHalf, .rightHalf, .topHalf, .bottomHalf,
              .topLeft, .topRight, .bottomLeft, .bottomRight,
              .firstThird, .centerThird, .lastThird, .firstTwoThirds, .lastTwoThirds,
              .maximize:
             let landscape = visible.width > visible.height
-            let rect = snapRect(for: action, in: visible, landscape: landscape)
-            return Gaps.apply(rect, sharedEdges: action.gapSharedEdges(landscape: landscape),
-                              gap: settings.gapSize)
+            let step = RepeatCycle.next(for: action, last: last)
+            let rect = snapRect(for: step.layout, in: visible, landscape: landscape, fraction: step.fraction)
+            let withGaps = Gaps.apply(rect, sharedEdges: step.layout.gapSharedEdges(landscape: landscape),
+                                      gap: settings.gapSize)
+            return Placement(rect: withGaps, layout: step.layout, fraction: step.fraction)
         }
     }
 
     /// The rect for a snap action (halves, corners, thirds, Maximize), without gaps.
-    /// `calculate` handles the other actions and never passes them here.
-    private static func snapRect(for action: WindowAction, in visible: CGRect, landscape: Bool) -> CGRect {
+    /// `fraction` is the size share for halves, and the width share for corners.
+    /// `place` handles the other actions and never passes them here.
+    private static func snapRect(for action: WindowAction, in visible: CGRect, landscape: Bool,
+                                 fraction: CGFloat) -> CGRect {
         switch action {
-        case .leftHalf: return horizontalPart(of: visible, fraction: 0.5, atEnd: false)
-        case .rightHalf: return horizontalPart(of: visible, fraction: 0.5, atEnd: true)
-        case .topHalf: return verticalPart(of: visible, fraction: 0.5, atTop: true)
-        case .bottomHalf: return verticalPart(of: visible, fraction: 0.5, atTop: false)
-        case .topLeft: return corner(of: visible, right: false, top: true)
-        case .topRight: return corner(of: visible, right: true, top: true)
-        case .bottomLeft: return corner(of: visible, right: false, top: false)
-        case .bottomRight: return corner(of: visible, right: true, top: false)
+        case .leftHalf: return horizontalPart(of: visible, fraction: fraction, atEnd: false)
+        case .rightHalf: return horizontalPart(of: visible, fraction: fraction, atEnd: true)
+        case .topHalf: return verticalPart(of: visible, fraction: fraction, atTop: true)
+        case .bottomHalf: return verticalPart(of: visible, fraction: fraction, atTop: false)
+        case .topLeft: return corner(of: visible, right: false, top: true, widthFraction: fraction)
+        case .topRight: return corner(of: visible, right: true, top: true, widthFraction: fraction)
+        case .bottomLeft: return corner(of: visible, right: false, top: false, widthFraction: fraction)
+        case .bottomRight: return corner(of: visible, right: true, top: false, widthFraction: fraction)
         case .firstThird: return third(of: visible, landscape: landscape, position: .first)
         case .centerThird: return third(of: visible, landscape: landscape, position: .center)
         case .lastThird: return third(of: visible, landscape: landscape, position: .last)
@@ -90,8 +105,10 @@ public enum LayoutEngine {
         return rect
     }
 
-    private static func corner(of visible: CGRect, right: Bool, top: Bool) -> CGRect {
-        let horizontal = horizontalPart(of: visible, fraction: 0.5, atEnd: right)
+    /// Half height. The width is `widthFraction`: ½ normally, ⅔ or ⅓ while cycling
+    /// (Rectangle's "expand horizontally").
+    private static func corner(of visible: CGRect, right: Bool, top: Bool, widthFraction: CGFloat) -> CGRect {
+        let horizontal = horizontalPart(of: visible, fraction: widthFraction, atEnd: right)
         let vertical = verticalPart(of: visible, fraction: 0.5, atTop: top)
         return CGRect(x: horizontal.minX, y: vertical.minY, width: horizontal.width, height: vertical.height)
     }

@@ -58,7 +58,10 @@ public enum LogEvent: Sendable, Equatable {
         case let .trust(trusted):
             return "trusted: \(trusted)"
         case let .action(report):
-            var line = "\(report.action.rawValue) app \(report.bundleID)"
+            var line = report.action.rawValue
+            if let layout = report.layout, layout != report.action { line += " → \(layout.rawValue)" }
+            if let size = report.cycleSize { line += " \(size)" }
+            line += " app \(report.bundleID)"
             line += " visible \(Self.format(report.visibleFrame))"
             line += " current \(Self.format(report.current))"
             line += " calculated \(Self.format(report.calculated))"

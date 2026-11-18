@@ -23,6 +23,7 @@ Kakel works on macOS 26 or higher.
 ## Features
 
 * 19 window actions: halves, corners, thirds, two thirds, Maximize, Almost Maximize, Center, Restore, Next and Previous Display
+* Press a shortcut again to cycle sizes, as in Rectangle
 * Global shortcuts you can change
 * Works across displays, also when they sit at different heights
 * Gaps between windows
@@ -71,7 +72,16 @@ Press a shortcut, or click the Kakel icon in the menu bar and choose an action. 
 | Next Display / Previous Display | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>→</kbd> / <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>←</kbd> |
 | Top Half, Bottom Half, Almost Maximize, Center, Restore | none; record one in Settings |
 
-On a portrait display, the thirds run from top to bottom. A repeated shortcut gives the same result; Kakel does not cycle sizes.
+On a portrait display, the thirds run from top to bottom.
+
+Press the same shortcut again to cycle:
+
+* **Halves:** ½, then ⅔, then ⅓, then back to ½.
+* **Corners:** the width cycles the same way. The height stays half.
+* **First Third:** center third, then last third, then back. **Last Third** goes the other way.
+* **First Two Thirds** and **Last Two Thirds:** switch to the other side.
+
+A window you move by hand, or with Restore, starts over at the first size.
 
 Restore puts the window back where it was before the first Kakel action. Kakel forgets this when it quits.
 
@@ -98,7 +108,17 @@ Kakel is signed with your Apple Development certificate, with the hardened runti
 
 ### Why does Kakel need the Accessibility permission?
 
-macOS lets an app move another app's windows only when it has the Accessibility permission. Without it, Kakel cannot move any window.
+macOS blocks an app from reading or changing another app's windows unless it has the Accessibility permission. Kakel makes exactly these Accessibility calls, and only on the app in front when you press a shortcut or choose an action:
+
+1. **Find the front window.** Read the app's focused window (`AXFocusedWindow`). If there is none, read its first window (`AXWindows`). If that fails too, read the focused element (`AXFocusedUIElement`) and take its window (`AXWindow`), but only when it belongs to the same app (`AXUIElementGetPid`).
+2. **Check the window.** Read its role (`AXRole`), to skip sheets such as a Save dialog. Ask whether its size can change (`AXSize` settable), to leave fixed-size windows such as Calculator at their size.
+3. **Read where it is.** Read its position (`AXPosition`) and size (`AXSize`).
+4. **Move it.** Write its size, then its position, then its size again. Read the frame back, to check it and to log it.
+5. **Turn off Enhanced UI during the move.** Read the app's `AXEnhancedUserInterface`. If it is on, turn it off for the move and back on after it. Apps with it on move slowly or ignore the move. In Chromium browsers, Kakel leaves it off, unless VoiceOver or Switch Control is on.
+
+Kakel also checks whether it has the permission, with `AXIsProcessTrusted`: every 0.5 s while it waits for it, then every 5 s. It limits each call to 1 s (`AXUIElementSetMessagingTimeout`), so an app that hangs cannot freeze Kakel.
+
+Kakel does not read window titles, text or any other content of other apps. It does not send key presses or clicks, and it does not watch your keyboard. The global shortcuts do not need the permission: KeyboardShortcuts registers them with Carbon's `RegisterEventHotKey`, which any app may use.
 
 ### A shortcut does nothing.
 

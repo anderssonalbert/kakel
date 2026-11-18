@@ -23,6 +23,18 @@ struct LogEventTests {
         #expect(line.hasSuffix("resulting 0,38 760x944 MISMATCH clamped"))
     }
 
+    @Test("A repeated press says where it cycled to")
+    func cycled() {
+        var moved = report(resulting: rect(0, 38, 756, 944))
+        moved.layout = .leftHalf
+        moved.cycleSize = "⅔"
+        #expect(LogEvent.action(moved).message.hasPrefix("leftHalf ⅔ app com.apple.finder"))
+        var third = report(resulting: rect(0, 38, 756, 944))
+        third.action = .firstThird
+        third.layout = .centerThird
+        #expect(LogEvent.action(third).message.hasPrefix("firstThird → centerThird app"))
+    }
+
     @Test("A move that needed a second write across displays says so")
     func retried() {
         var moved = report(resulting: rect(0, 38, 756, 944))
