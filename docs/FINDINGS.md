@@ -239,6 +239,8 @@ Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by 
 
 ## Surprises
 
+- **Settings crashed with snapshots on (Phase 4, 2026-11-18).** Opening Settings in the release build aborted 0.6 s later: `swift_task_dealloc` → "freed pointer was not the last allocation", inside the specialized `Task.sleep(for:)` called from `WindowSnapshot.capture`. The debug build did not crash. With `debugSnapshots` off it did not crash (tested by the user). Crash report: `build/crash.ips` (git-ignored). A standalone test with the same code did not crash, so it looks like a compiler or runtime bug in this specialization. **Fix:** `WindowSnapshot` waits with `DispatchQueue.main.asyncAfter`. Kakel has no other `Task.sleep`; the one in KeyboardShortcuts serves `repeatingKeyDownEvents`, which Kakel does not use. **Rule:** avoid `Task.sleep` in Kakel.
+
 - **SwiftPM inside the sandbox (R16).** `swift package resolve` without `--disable-sandbox` fails with `sandbox-exec: sandbox_apply: Operation not permitted`. With the flag it works.
 - **`pgrep` inside the sandbox** sees no other processes. The `make install` wait loop works only outside the sandbox, where the user runs it.
 - **`local.mk` fingerprint (2026-11-18).** The SHA-1 in `local.mk` is not in `security find-identity -v -p codesigning`. `codesign` says "no identity found". The keychain has one valid identity.

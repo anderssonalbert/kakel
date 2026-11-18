@@ -13,8 +13,8 @@ enum WindowSnapshot {
         .appending(path: "Library/Logs/Kakel/snapshots", directoryHint: .isDirectory)
     /// Older snapshots are deleted, so the folder stays small.
     static let keep = 30
-    /// SwiftUI lays out a new page after the switch. Wait for it.
-    static let delay: Duration = .milliseconds(600)
+    /// SwiftUI lays out a new page after the switch. Wait this many seconds for it.
+    static let delay: TimeInterval = 0.6
 
     static var isOn: Bool {
         UserDefaults.standard.bool(forKey: "debugSnapshots")
@@ -22,9 +22,12 @@ enum WindowSnapshot {
 
     static func capture(_ window: NSWindow, page: String) {
         guard isOn else { return }
-        Task { @MainActor in
-            try? await Task.sleep(for: delay)
-            write(window, page: page)
+        // Not `Task.sleep`: in the release build it crashed in `swift_task_dealloc`
+        // (Phase 4, FINDINGS "Surprises"). A plain timer on the main queue does the same job.
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            MainActor.assumeIsolated {
+                write(window, page: page)
+            }
         }
     }
 
