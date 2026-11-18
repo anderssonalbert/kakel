@@ -5,7 +5,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusController: StatusItemController?
     private let permission = AXPermission()
     private let executor = ActionExecutor()
-    private lazy var settingsWindow = SettingsWindowController()
+    private let layout = LayoutStore()
+    private lazy var settingsWindow = SettingsWindowController(permission: permission, layout: layout)
     private var hotkeysBound = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                           version: LogToken(info?["CFBundleShortVersionString"] as? String),
                           build: LogToken(info?["CFBundleVersion"] as? String)))
         AXWindow.configureTimeout()
+        executor.settings = { [layout] in layout.settings }
         logDuplicateShortcuts()
 
         let status = StatusItemController()

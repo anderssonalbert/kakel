@@ -3,7 +3,7 @@ import SwiftUI
 /// Which page is open. Shared by the sidebar and the detail side.
 @Observable
 final class SettingsNavigation {
-    var selection: SettingsPane = .shortcuts {
+    var selection: SettingsPane = .general {
         didSet {
             if selection != oldValue { onSelect?(selection) }
         }

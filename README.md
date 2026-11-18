@@ -1,0 +1,141 @@
+# Kakel
+
+Kakel moves and resizes the front window with keyboard shortcuts, like Rectangle. It lives in the menu bar, needs only the Accessibility permission, and has no network code.
+
+Kakel works on macOS 26 or higher.
+
+* [Features](#features)
+* [Install](#install)
+* [Usage](#usage)
+  * [Shortcuts](#shortcuts)
+  * [Settings](#settings)
+* [Privacy and security](#privacy-and-security)
+* [FAQ](#faq)
+  * [Why does Kakel need Accessibility access?](#why-does-kakel-need-accessibility-access)
+  * [A shortcut does nothing.](#a-shortcut-does-nothing)
+  * [Kakel asks for Accessibility access again after I rebuilt it.](#kakel-asks-for-accessibility-access-again-after-i-rebuilt-it)
+  * [A window does not move.](#a-window-does-not-move)
+  * [Where is the log?](#where-is-the-log)
+* [Motivation](#motivation)
+* [Credits](#credits)
+* [License](#license)
+
+## Features
+
+* 19 window actions: halves, corners, thirds, two thirds, Maximize, Almost Maximize, Center, Restore, Next and Previous Display
+* Global shortcuts you can change
+* Works across displays, also when they sit at different heights
+* Gaps between windows
+* Launch at login
+* Native UI
+* One permission, no network access
+
+## Install
+
+Kakel has no download. Build it from source with the Xcode command line tools and an Apple Development certificate. A free Apple ID is enough.
+
+1. In Xcode, open Settings → Accounts and add your Apple ID. Then choose Manage Certificates → + → Apple Development.
+2. Find your signing identity:
+   ```sh
+   security find-identity -v -p codesigning
+   ```
+3. Create a file `local.mk` with your certificate's SHA-1 fingerprint (the 40-character hex string from step 2). Git ignores this file.
+   ```make
+   SIGN_IDENTITY = <SHA-1 fingerprint>
+   ```
+4. Build Kakel, sign it, copy it to `~/Applications` and open it:
+   ```sh
+   make install
+   ```
+5. macOS asks for Accessibility access. Open System Settings → Privacy & Security → Accessibility and turn on Kakel. The menu shows a warning until you do.
+
+`make test` runs the unit tests. `make verify` checks the signature, entitlements, dependencies and source rules. `make logs` shows Kakel's log.
+
+## Usage
+
+Press a shortcut, or click the Kakel icon in the menu bar and choose an action. Kakel moves the front window of the app you work in.
+
+### Shortcuts
+
+| Action | Shortcut |
+|---|---|
+| Left Half / Right Half | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>↑</kbd> / <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>↓</kbd> |
+| Top Left / Top Right | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>U</kbd> / <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>I</kbd> |
+| Bottom Left / Bottom Right | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>J</kbd> / <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>K</kbd> |
+| First Third | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>←</kbd> |
+| Center Third | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>F</kbd> |
+| Last Third | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>G</kbd> |
+| First Two Thirds | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>E</kbd> |
+| Last Two Thirds | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>→</kbd> |
+| Maximize | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>↩</kbd> |
+| Next Display / Previous Display | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>→</kbd> / <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>←</kbd> |
+| Top Half, Bottom Half, Almost Maximize, Center, Restore | none; record one in Settings |
+
+On a portrait display, the thirds run from top to bottom. A repeated shortcut gives the same result; Kakel does not cycle sizes.
+
+Restore puts the window back where it was before the first Kakel action. Kakel forgets this when it quits.
+
+### Settings
+
+Choose _Settings…_ in the menu.
+
+* **General:** launch at login, and the Accessibility permission.
+* **Shortcuts:** click a shortcut, then press the new keys. Escape cancels. Kakel refuses a shortcut that another action uses, one that macOS uses, one without <kbd>⌘</kbd> or <kbd>⌃</kbd> (F-keys are fine), and standard ones such as <kbd>⌘</kbd> <kbd>C</kbd>. _Restore Defaults_ brings back the table above.
+* **Layout:** the gap between windows (0 to 30 pt), and the size of Almost Maximize (50 to 100 %).
+* **About:** version and credits.
+
+## Privacy and security
+
+Kakel uses one permission: Accessibility. It reads and sets the position and size of the front window, and nothing else. It does not monitor input, send key presses, or record the screen.
+
+Kakel has no network code. It uses public macOS APIs only. Its one package is [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), pinned to version 3.1.0.
+
+The log holds actions, app bundle IDs, window frames and error codes. It never holds window titles or other content from other apps.
+
+Kakel is signed with your Apple Development certificate, with the hardened runtime and no entitlements. `make verify` checks this.
+
+## FAQ
+
+### Why does Kakel need Accessibility access?
+
+macOS lets an app move another app's windows only when it is in the Accessibility list. Without it, Kakel cannot move any window.
+
+### A shortcut does nothing.
+
+1. Check that the menu shows no warning. If it says "Kakel needs Accessibility access", turn on Kakel in System Settings → Privacy & Security → Accessibility.
+2. Check that another app does not use the same shortcut. Quit Rectangle and other window managers.
+3. Check the shortcut in Settings → Shortcuts.
+
+### Kakel asks for Accessibility access again after I rebuilt it.
+
+macOS ties the permission to the app's signature. Without `local.mk`, Kakel is signed ad hoc, and every build counts as a new app. Create `local.mk` as described in [Install](#install).
+
+### A window does not move.
+
+Some windows cannot be moved:
+* A window in full screen (its own Space).
+* A sheet, such as a Save dialog. Kakel skips it and beeps.
+
+Some windows cannot be resized, for example Calculator. Kakel moves them without changing the size.
+
+### Where is the log?
+
+`~/Library/Logs/Kakel/kakel.log`, or run `make logs`. Each action writes one line, with the calculated and the resulting frame.
+
+## Motivation
+
+I used Rectangle and wanted the same keyboard core in a smaller app: a few actions, one permission, no network code and nothing I do not use. Kakel is that version, built for one Mac.
+
+A Claude Code agent wrote the code. [docs/DECISIONS.md](docs/DECISIONS.md) explains each design choice.
+
+## Credits
+
+Kakel's window layout math is ported from [Rectangle](https://github.com/rxhanson/Rectangle) by Ryan Hanson (MIT License). See [NOTICE.md](NOTICE.md).
+
+Shortcuts use [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT License).
+
+The build scripts and the settings window come from Clip, the author's clipboard manager.
+
+## License
+
+Kakel has no license yet. It is for one Mac and not distributed. Rectangle's MIT notice is in [NOTICE.md](NOTICE.md).

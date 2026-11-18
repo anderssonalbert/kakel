@@ -74,6 +74,14 @@ struct LogEventTests {
             == "duplicate shortcut: maximize, almostMaximize")
     }
 
+    @Test("Settings changes are logged with their new values")
+    func settingsChanges() {
+        #expect(LogEvent.loginItem(.requiresApproval).message == "launch at login: requires approval")
+        #expect(LogEvent.loginItemFailed(code: 1).isError)
+        #expect(LogEvent.layoutChanged(LayoutSettings(gapSize: 10, almostMaximizeRatio: 0.8)).message
+            == "layout: gap 10, almost maximize 80%")
+    }
+
     @Test("Launch, trust and quit lines keep the wording from Phases 0 and 2")
     func appLines() {
         #expect(LogEvent.launch(bundleID: LogToken("local.boalbert.kakel"), version: LogToken("0.1.0"), build: LogToken("1")).message

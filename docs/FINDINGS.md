@@ -6,9 +6,9 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 to 5 are closed. Next: Phase 6 (settings pages, launch at login, README), after the author's go.
+- Phases 0 to 5 are closed. Phase 6 code is done; its manual checks are open.
 - Later, after v1: see "After v1".
-- `make test` passes 133 tests. `make verify` passes 16 checks.
+- `make test` passes 137 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -47,6 +47,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
+| 6 | Done | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -111,6 +112,13 @@ Displays, from the log (visible frames, Accessibility coordinates): the laptop a
 - [x] No window ends partly off-screen. **Pass (the user, 2026-11-18).**
 - [x] A window moved from the laptop to the larger display gets its full size. **Pass (agent, 2026-11-18):** Rex maximized `2056x1290` → `2560x1410`, `match`, no retry needed. Rex in macOS full screen refused to move (`set position failed: AXError -25200`, `MISMATCH retried 2`): expected, macOS does not let apps move full-screen windows (DECISIONS section 4).
 - [x] Restore, one app: Left Half, Maximize, Restore puts the window back where it was before Left Half. Restore on a window Kakel never moved beeps and moves nothing. **Pass (the user, 2026-11-18).** Log: Finder `restore … match`, then `skipped: Kakel never moved this window`.
+
+### Phase 6
+- [ ] Each page (General, Shortcuts, Layout, About) matches the look of Clip's settings. The user sends screenshots; the agent compares layout and text with `reference/clip/docs/images/settings.png`; the user confirms colors and blur.
+- [ ] Gap 10: Left Half leaves a 10 pt gap at the screen edges and 5 pt next to a Right Half window (agent checks the log).
+- [ ] Almost Maximize at 80 % gives a window 80 % of the screen size, centered (agent checks the log).
+- [ ] Launch at login on, log out, log in: Kakel is in the menu bar (R14).
+- [ ] The README builds the app from a clean clone (agent, inside the sandbox).
 
 ## Sandbox test (R19, DECISIONS section 6)
 

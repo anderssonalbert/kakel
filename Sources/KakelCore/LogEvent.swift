@@ -17,6 +17,12 @@ public enum LogEvent: Sendable, Equatable {
     case shortcutsReset
     /// Two or more actions share one shortcut (found at launch).
     case duplicateShortcut([WindowAction])
+    /// Launch at login after a change in Settings, as macOS reports it.
+    case loginItem(LoginItemState)
+    /// Registering or removing the login item failed. `code` is the `NSError` code.
+    case loginItemFailed(code: Int)
+    /// Gap or Almost Maximize size changed in Settings.
+    case layoutChanged(LayoutSettings)
 
     /// The Accessibility calls whose errors Kakel logs.
     public enum AXCall: String, Sendable {
@@ -26,8 +32,10 @@ public enum LogEvent: Sendable, Equatable {
 
     /// Errors go to the error level, everything else to info.
     public var isError: Bool {
-        if case .axError = self { return true }
-        return false
+        switch self {
+        case .axError, .loginItemFailed: true
+        default: false
+        }
     }
 
     /// The category in `os.Logger` and in `kakel.log`.
@@ -37,6 +45,7 @@ public enum LogEvent: Sendable, Equatable {
         case .trust: "permission"
         case .action, .skipped, .axError: "action"
         case .shortcutChanged, .shortcutsReset, .duplicateShortcut: "shortcuts"
+        case .loginItem, .loginItemFailed, .layoutChanged: "settings"
         }
     }
 
@@ -69,6 +78,12 @@ public enum LogEvent: Sendable, Equatable {
             return "all shortcuts reset to defaults"
         case let .duplicateShortcut(actions):
             return "duplicate shortcut: " + actions.map(\.rawValue).joined(separator: ", ")
+        case let .loginItem(state):
+            return "launch at login: \(state.logName)"
+        case let .loginItemFailed(code):
+            return "launch at login change failed: error \(code)"
+        case let .layoutChanged(settings):
+            return "layout: gap \(Self.number(settings.gapSize)), almost maximize \(Self.number((settings.almostMaximizeRatio * 100).rounded()))%"
         }
     }
 

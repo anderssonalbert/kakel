@@ -12,16 +12,19 @@ final class SettingsWindowController {
     private let window: NSWindow
     private let navigation = SettingsNavigation()
     private let recorder = ShortcutRecorder()
+    private let status: SettingsStatus
 
     /// The detail side never gets narrower than this, so text does not wrap letter by letter.
     static let detailMinWidth: CGFloat = 540
     static let height: CGFloat = 640
     static let minHeight: CGFloat = 400
 
-    init() {
+    init(permission: AXPermission, layout: LayoutStore) {
+        status = SettingsStatus(permission: permission)
         let sidebarWidth = Self.measureSidebarWidth()
         let sidebar = NSHostingController(rootView: SettingsSidebar(navigation: navigation))
-        let detail = NSHostingController(rootView: SettingsDetail(navigation: navigation, recorder: recorder))
+        let detail = NSHostingController(rootView: SettingsDetail(navigation: navigation, recorder: recorder,
+                                                                  status: status, layout: layout))
         // The split view sets the sizes. The hosting controllers must not resize the window.
         sidebar.sizingOptions = []
         detail.sizingOptions = []
@@ -56,6 +59,7 @@ final class SettingsWindowController {
     /// window could open behind the app you work in. `orderFrontRegardless` fixes
     /// that (verified in Clip).
     func show() {
+        status.refresh()
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
@@ -63,7 +67,7 @@ final class SettingsWindowController {
 
     /// Renders the sidebar rows off screen and returns their natural width.
     private static func measureSidebarWidth() -> CGFloat {
-        let content = SidebarContent(selection: .shortcuts, select: { _ in }).fixedSize()
+        let content = SidebarContent(selection: .general, select: { _ in }).fixedSize()
         return ceil(NSHostingView(rootView: content).fittingSize.width)
     }
 }
