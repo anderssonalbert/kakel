@@ -138,4 +138,4 @@ The build scripts and the settings window come from Clip, the author's clipboard
 
 ## License
 
-Kakel has no license yet. It is for one Mac and not distributed. Rectangle's MIT notice is in [NOTICE.md](NOTICE.md).
+[MIT](./LICENSE). Rectangle's MIT notice is in [NOTICE.md](NOTICE.md).
