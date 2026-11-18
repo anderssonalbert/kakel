@@ -48,12 +48,14 @@ else
     pass "no forbidden APIs in Sources"
 fi
 
-# 2b. KakelCore stays pure: no AppKit, Cocoa or SwiftUI (CLAUDE.md, Layout).
-if HITS=$(grep -rnE '^import (AppKit|Cocoa|SwiftUI)' Sources/KakelCore); then
+# 2b. KakelCore stays pure: no AppKit, Cocoa, SwiftUI or Carbon (CLAUDE.md, Layout).
+# Also catches attributes (`@preconcurrency import`) and kinds (`import class AppKit.NSScreen`).
+UI_IMPORT='^[[:space:]]*(@[[:alnum:]_]+[[:space:]]+)*import[[:space:]]+([[:alpha:]]+[[:space:]]+)?(AppKit|Cocoa|SwiftUI|Carbon)([^[:alnum:]_]|$)'
+if HITS=$(grep -rnE "$UI_IMPORT" Sources/KakelCore); then
     fail "KakelCore imports a UI framework:"
     echo "$HITS" | sed 's/^/      /'
 else
-    pass "KakelCore has no AppKit, Cocoa or SwiftUI import"
+    pass "KakelCore has no AppKit, Cocoa, SwiftUI or Carbon import"
 fi
 
 # 3. No log call interpolates a window title.
