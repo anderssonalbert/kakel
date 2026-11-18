@@ -45,10 +45,8 @@ final class SettingsWindowController {
         window.setFrameAutosaveName("KakelSettings")
         recorder.window = window
 
-        navigation.onSelect = { [weak self] pane in
-            guard let self else { return }
-            window.title = pane.title
-            WindowSnapshot.capture(window, page: pane.rawValue)
+        navigation.onSelect = { [weak window] pane in
+            window?.title = pane.title
         }
     }
 
@@ -61,7 +59,6 @@ final class SettingsWindowController {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
-        WindowSnapshot.capture(window, page: navigation.selection.rawValue)
     }
 
     /// Renders the sidebar rows off screen and returns their natural width.

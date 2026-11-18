@@ -42,7 +42,6 @@ If a task seems to need a dependency, an entitlement, a private API, network acc
 - `make install`: quit Kakel, copy to `~/Applications/Kakel.app`, open it
 - `make verify`: signature, entitlements, dependencies, forbidden APIs, logging rule, linked libraries, no KeyboardShortcuts recorder
 - `make logs`: `tail -n 200 ~/Library/Logs/Kakel/kakel.log`
-- `make snapshots`: list the newest PNG files in `~/Library/Logs/Kakel/snapshots/`
 - `make reset-tcc`: `tccutil reset Accessibility local.boalbert.kakel`. **Ask the user first.** It removes the permission, and only the user can grant it again.
 - `make sessions`: export Claude Code sessions to `docs/sessions/`
 
@@ -54,7 +53,7 @@ The signing identity (SHA-1 fingerprint) is in `local.mk`, which git ignores. Wi
 
 The user sets up the nono sandbox (PLAN Phase A). Every grant is limited to Kakel. The agent may:
 - build, test and sign: `make test`, `make app`, `make verify`.
-- read **only** `~/Library/Logs/Kakel/`: Kakel's log file and Kakel's snapshots of its own windows. Use the Read tool to view a snapshot.
+- read **only** `~/Library/Logs/Kakel/`: Kakel's log file. For a visual check of Kakel's windows, ask the user for a screenshot.
 
 The agent cannot launch apps. nono cannot limit `open` to Kakel, so the sandbox has no `open` grant (R19, `docs/FINDINGS.md`). The user runs `make run` and `make install`. Ask the user and wait.
 

@@ -40,7 +40,7 @@ Agent sandbox (use the nono skill in Claude Code):
    - Repo read/write. `reference/` read.
    - GitHub for SwiftPM, if you allow network. Otherwise you run `swift package resolve` yourself in Phase 0.
 9. Start Claude Code **at the repo root** inside that profile.
-10. Turn on Kakel's window snapshots: `defaults write local.boalbert.kakel debugSnapshots -bool true` (D27).
+10. (Removed in Phase 4: window snapshots, D27.)
 
 Other:
 11. Quit the real Rectangle and any other window manager. Turn off their launch at login.
@@ -57,7 +57,7 @@ Other:
 - **(manual, if nono blocks the network)** the user runs `swift package resolve` outside the sandbox. Commit `Package.resolved`.
 - `Resources/Info.plist` (DECISIONS section 5).
 - From Clip (DECISIONS section 7): `Makefile` (add `logs`), `scripts/bundle.sh`, `scripts/verify.sh` (new checks, DECISIONS section 5), `scripts/export-sessions.py`, `.gitignore` (add `reference/`).
-- `FileLog` (D25): every log line also goes to `~/Library/Logs/Kakel/kakel.log`. `make logs` and `make snapshots` in the `Makefile`.
+- `FileLog` (D25): every log line also goes to `~/Library/Logs/Kakel/kakel.log`. `make logs` in the `Makefile`.
 - Resource bundle (D20, R17): read the generated `resource_bundle_accessor.swift` after a release build. Result: no signable path works, so Kakel ships without the bundle and `verify.sh` bans the code that reads it (the author's choice).
 - `KakelApp`: `main.swift` + `AppDelegate` + `StatusItemController` with SF Symbol `square.grid.2x2` and a menu with "Quit Kakel".
 - `docs/FINDINGS.md` from Clip's structure, with the author's values from Phase A step 12.
@@ -153,8 +153,8 @@ Other:
 - In Settings → Shortcuts, the user changes Left Half to another key. The new key works at once and after a relaunch. The old key does nothing (manual).
 - The user records a shortcut that another Kakel action uses. Kakel refuses it and names the other action (manual).
 - "Restore Defaults" brings back ⌃⌥↑ for Left Half (manual).
-- The settings window opens in front of the current app (manual; a snapshot cannot show this).
-- `WindowSnapshot` (D27) is in place. With `debugSnapshots` on, opening the Shortcuts page writes a PNG to `~/Library/Logs/Kakel/snapshots/`. The agent views it and checks that all 19 actions and their shortcuts are listed. Note in `FINDINGS.md` how close the snapshot is to the real window (R20).
+- The settings window opens in front of the current app (manual).
+- The Shortcuts page lists all 19 actions with their shortcuts (the user sends a screenshot; the agent checks it).
 
 ## Phase 5: multiple displays and Restore
 
@@ -192,7 +192,7 @@ If the user has only one display, test the display part with an external display
 - `README.md` in the layout of `reference/clip/README.md`: what Kakel does, build and install, the permission, the shortcut table, credits.
 
 **Acceptance:**
-- Each page matches the look of Clip's settings (agent: view the snapshot of each page and compare layout and text with `reference/clip/docs/images/settings.png`; the user: confirms colors and blur by eye).
+- Each page matches the look of Clip's settings (the user sends a screenshot of each page; the agent compares layout and text with `reference/clip/docs/images/settings.png`; the user confirms colors and blur by eye).
 - Gap 10: Left Half leaves a 10 pt gap at the screen edges and 5 pt next to a Right Half window (manual).
 - Almost Maximize at 80 % gives a window 80 % of the screen size, centered (manual).
 - Launch at login on, log out, log in: Kakel is in the menu bar (manual, R14).
@@ -218,7 +218,7 @@ If the user has only one display, test the display part with an external display
 
 | Phase | Step |
 |---|---|
-| A | Certificate check, repo, `local.mk`, references, nono profile with the nono skill (Kakel-only grants), `debugSnapshots` on, quit Rectangle, machine values |
+| A | Certificate check, repo, `local.mk`, references, nono profile with the nono skill (Kakel-only grants), quit Rectangle, machine values |
 | 0 | `swift package resolve` outside the sandbox, if needed. Look at the menu bar icon. |
 | 2 | Grant Accessibility. |
 | 3 | Click each menu action in 5 apps. |
@@ -235,6 +235,6 @@ If the user has only one display, test the display part with an external display
 | Where does SwiftPM look for the KeyboardShortcuts bundle? (R17) | 0 (answered: `.app` root only; Kakel ships without it) |
 | Does nono allow SwiftPM to reach GitHub? (R18) | 0 |
 | Does a menu click keep the other app in front? (R6) | 3 |
-| How close is a snapshot to the real settings window? (R20) | 4 |
+| How close is a snapshot to the real settings window? (R20) | 4 (answered: blank; snapshots removed) |
 | Is the `AXUIElement` hash stable enough for Restore? (R12) | 5 |
 | Does launch at login work from `~/Applications`? (R14) | 6 |

@@ -75,7 +75,7 @@ Rectangle's keyboard path: hotkey → `ShortcutManager.execute` → `WindowManag
 | D24 | Install path | `~/Applications/Kakel.app` (`make install`). | Same as Clip. Permissions follow the signature, not the path. |
 | D25 | Logging | `os.Logger`, subsystem `local.boalbert.kakel`, values marked `privacy: .public`. The same lines also go to `~/Library/Logs/Kakel/kakel.log` (`FileLog`, about 30 lines: append, roll over to `kakel.1.log` at 1 MB). Log action, bundle ID, current, calculated and resulting frames, and trust state at launch. Never log window titles. | The file gives the agent Kakel's log and nothing else. `log show` reads the whole system log, and a predicate only filters its output. `os.Logger` stays for the user and Console.app. Window titles can hold document names and mail subjects. |
 | D26 | Agent environment | The agent runs in the nono sandbox. Every grant is limited to Kakel: read access to `~/Library/Logs/Kakel/` only. No `open`: nono cannot limit it to Kakel (R19), so the user launches Kakel. No `log show`, `log stream` or `screencapture`. The user sets this up with the nono skill (Plan Phase A). | Clip's agent could not launch the app or read logs, so every check was manual (verified in Clip). Unrestricted `open`, `log show` or `screencapture` would let the agent open any app, read every app's log or see the whole screen. The user does not want that. |
-| D27 | Window snapshots | When the setting `debugSnapshots` is on, Kakel writes a PNG of its settings window to `~/Library/Logs/Kakel/snapshots/` each time a page is shown. It draws its own view (`NSView.bitmapImageRepForCachingDisplay` + `cacheDisplay`). Off by default. The user turns it on with `defaults write local.boalbert.kakel debugSnapshots -bool true`. | Gives the agent screenshots of Kakel's own windows only. Needs no Screen Recording permission. It cannot show the menu bar menu or other apps' windows. Window moves are checked in the log instead. |
+| D27 | Window snapshots | Removed (Phase 4, the author's choice). The user sends a screenshot when a page needs a visual check. | Drawing the window in code (`cacheDisplay`) gave blank images: the glass sidebar never draws, and the SwiftUI page drew only sometimes (FINDINGS, Phase 4). Can come back if development needs it. |
 
 ## 3. Action set and math (verified in code)
 
@@ -155,8 +155,8 @@ Rule: every grant is limited to Kakel. If nono cannot limit a grant to Kakel, th
 | Need | Allowed scope | Not allowed |
 |---|---|---|
 | Launch Kakel | `open` for `~/Applications/Kakel.app` and `build/Kakel.app` only | `open` with any other app, file or URL |
-| Read Kakel's log and snapshots | read `~/Library/Logs/Kakel/` only (D25, D27) | the rest of `~/Library`; `log show`, `log stream`, `log config` |
-| Screenshots | none. Kakel writes snapshots of its own windows (D27) | `screencapture` |
+| Read Kakel's log | read `~/Library/Logs/Kakel/` only (D25) | the rest of `~/Library`; `log show`, `log stream`, `log config` |
+| Screenshots | none. The user sends screenshots when needed | `screencapture` |
 | Files | repo read and write; `reference/` read | the rest of the home folder |
 | Network | GitHub for SwiftPM resolve, if the user allows it | everything else |
 
@@ -214,7 +214,6 @@ kakel/
   Sources/KakelApp/
     main.swift, AppDelegate.swift, Log.swift
     Diagnostics/FileLog.swift            mirror of log lines to ~/Library/Logs/Kakel/kakel.log
-    Diagnostics/WindowSnapshot.swift     PNG of Kakel's own settings window (debugSnapshots)
     StatusItemController.swift           menu with actions, shortcuts, warnings
     Accessibility/AXPermission.swift     trust check, prompt, polling
     Accessibility/AXWindow.swift         AXUIElement wrapper
@@ -250,13 +249,14 @@ kakel/
 | R17 | KeyboardShortcuts' resource bundle is not found in the `.app`. The app stops when the Recorder appears. It can work by accident on the build Mac, because SwiftPM's accessor also looks in `.build`. | Confirmed (Phase 0): the accessor looks only in the `.app` root, which cannot be signed | D20: no bundle, own recorder, no `Shortcut.description`. Test: install, `swift package clean`, open Kakel and (Phase 4) Settings → Shortcuts. |
 | R18 | SwiftPM must download KeyboardShortcuts, and nono may block the network. | To test (Phase 0) | The user runs `swift package resolve` once outside the sandbox (manual), or allows GitHub in nono. |
 | R19 | nono cannot limit `open` to one app. | Confirmed (Phase A, nono 0.81.0): Seatbelt `lsopen` takes no path filter, and a symlink at `build/Kakel.app` launched another app | Fallback in section 6: no `open` grant. The user runs `make run` and `make install`. |
-| R20 | A snapshot drawn by `cacheDisplay` can differ from the real window. Sidebar blur (vibrancy) and materials may not render. | To test (Phase 4) | Use snapshots for layout and text. The user checks colors and blur by eye. |
+| R20 | A snapshot drawn by `cacheDisplay` can differ from the real window. | Confirmed (Phase 4): blank sidebar and page | Snapshots removed (D27). The user sends screenshots. |
 
 ## 10. Change log
 
 **2026-11-18, Phase 4**
 - Default shortcuts are the author's Rectangle shortcuts (section 3).
 - The user kept the key rules (D23), although the author's Rectangle has "Remove keyboard shortcut restrictions" on.
+- Window snapshots removed (D27, R20): the images came out blank. The user sends screenshots instead. They can come back if development needs them.
 - After v1, not in the first stable version (the author's choice): size cycling on repeated halves (D14 stays for v1), centering on Next/Previous Display (D11 stays for v1), moving the pointer with the window.
 
 **2026-11-18, Phase 0**

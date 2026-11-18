@@ -17,9 +17,6 @@ public enum LogEvent: Sendable, Equatable {
     case shortcutsReset
     /// Two or more actions share one shortcut (found at launch).
     case duplicateShortcut([WindowAction])
-    /// A settings page snapshot was written (D27). `file` is the file name.
-    case snapshot(page: LogToken, file: LogToken)
-    case snapshotFailed(page: LogToken)
 
     /// The Accessibility calls whose errors Kakel logs.
     public enum AXCall: String, Sendable {
@@ -29,10 +26,8 @@ public enum LogEvent: Sendable, Equatable {
 
     /// Errors go to the error level, everything else to info.
     public var isError: Bool {
-        switch self {
-        case .axError, .snapshotFailed: true
-        default: false
-        }
+        if case .axError = self { return true }
+        return false
     }
 
     /// The category in `os.Logger` and in `kakel.log`.
@@ -42,7 +37,6 @@ public enum LogEvent: Sendable, Equatable {
         case .trust: "permission"
         case .action, .skipped, .axError: "action"
         case .shortcutChanged, .shortcutsReset, .duplicateShortcut: "shortcuts"
-        case .snapshot, .snapshotFailed: "settings"
         }
     }
 
@@ -74,10 +68,6 @@ public enum LogEvent: Sendable, Equatable {
             return "all shortcuts reset to defaults"
         case let .duplicateShortcut(actions):
             return "duplicate shortcut: " + actions.map(\.rawValue).joined(separator: ", ")
-        case let .snapshot(page, file):
-            return "snapshot \(page): \(file)"
-        case let .snapshotFailed(page):
-            return "snapshot \(page) failed"
         }
     }
 

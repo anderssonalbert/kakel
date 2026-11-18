@@ -6,9 +6,9 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 to 3 are closed. Phase 4 code is done; its manual checks are open. See "Manual test checklist", Phase 4.
+- Phases 0 to 4 are closed. Next: Phase 5 (multiple displays and Restore), after the author's go.
 - Later, after v1: see "After v1".
-- `make test` passes 125 tests. `make verify` passes 16 checks.
+- `make test` passes 124 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -31,7 +31,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 | Clip | `reference/clip` at `d48adc080b5ba56e13fbdf15b8c1a23e49db7c0a` | 2026-11-18 |
 | KeyboardShortcuts | 3.1.0, revision `772133d9dbe800fdac0473226822994c5c162c58` | 2026-11-18 |
 | Displays | Usually the built-in display plus 1 external display. The built-in display usually sits left of the external one, sometimes right. Sometimes the built-in display only. | 2026-11-18 |
-| `debugSnapshots` | On (`defaults read local.boalbert.kakel debugSnapshots` prints 1, the user) | 2026-11-18 |
+| `debugSnapshots` | No longer used: snapshots were removed in Phase 4 (D27). The user can delete the setting: `defaults delete local.boalbert.kakel debugSnapshots`. | 2026-11-18 |
 | nono | 0.81.0, profile `kakel` | 2026-11-18 |
 
 Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-18).
@@ -45,7 +45,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 4 | Done, reviewed | `make test` 125/125, `make verify` 16/16 (2026-11-18) | Open |
+| 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -94,14 +94,14 @@ The user quits Rectangle first (Phase A step 11). Test in Finder, Safari, Termin
 - [x] A sheet (open TextEdit → File → Save… and leave the sheet open) or a fixed-size window (System Settings, or Calculator) does not cause a crash or an error loop. **Pass (the user, 2026-11-18).** Log (agent): TextEdit `skipped: front window is a sheet` twice. Calculator (fixed size 230×408): the window moved to the calculated position and kept its size, so the log shows `MISMATCH` for Left Half, Right Half and Maximize. That is expected for a fixed-size window.
 
 ### Phase 4
-- [ ] Each default shortcut works in at least 3 apps. Defaults: Left/Right Half ⌃⌥↑/⌃⌥↓, corners ⌃⌥U/I/J/K, First Third ⌃⌥←, Center Third ⌃⌥F, Last Third ⌃⌥G, First Two Thirds ⌃⌥E, Last Two Thirds ⌃⌥→, Maximize ⌃⌥↩, Next/Previous Display ⌃⌥⌘→/⌃⌥⌘←.
-- [ ] The menu shows each shortcut next to its item.
-- [ ] Settings → Shortcuts: change Left Half to another key. The new key works at once and after a relaunch. The old key does nothing.
-- [ ] Record a shortcut that another action uses. Kakel refuses it and names the other action.
-- [ ] "Restore Defaults" brings back ⌃⌥↑ for Left Half.
-- [ ] The settings window opens in front of the current app.
-- [ ] With `debugSnapshots` on, opening Settings writes a PNG to `~/Library/Logs/Kakel/snapshots/`. The agent checks that all 19 actions and their shortcuts are listed, and notes how close the snapshot is to the real window (R20).
-- [ ] Resource bundle test (R17): `make install`, `swift package clean`, open Settings → Shortcuts and record a shortcut. Kakel does not crash.
+- [x] Each default shortcut works in at least 3 apps. **Pass (the user, 2026-11-18).** Log (agent): Finder, Safari and more, all `match`. Defaults: Left/Right Half ⌃⌥↑/⌃⌥↓, corners ⌃⌥U/I/J/K, First Third ⌃⌥←, Center Third ⌃⌥F, Last Third ⌃⌥G, First Two Thirds ⌃⌥E, Last Two Thirds ⌃⌥→, Maximize ⌃⌥↩, Next/Previous Display ⌃⌥⌘→/⌃⌥⌘←.
+- [x] The menu shows each shortcut next to its item. **Pass (the author's screenshot, 2026-11-18).**
+- [x] Settings → Shortcuts: change Left Half to another key. The new key works at once and after a relaunch. The old key does nothing. **Pass (the user, 2026-11-18).** Log: `leftHalf shortcut set: key 17 modifiers ⌃⌥` (⌃⌥T), then a quit and a launch.
+- [x] Record a shortcut that another action uses. Kakel refuses it and names the other action. **Pass (the user, 2026-11-18).**
+- [x] "Restore Defaults" brings back ⌃⌥↑ for Left Half. **Pass (the user, 2026-11-18).** Log: `all shortcuts reset to defaults`.
+- [x] The settings window opens in front of the current app. **Pass (the user, 2026-11-18)**, after the crash fix `43e3458`.
+- [x] The Shortcuts page lists all 19 actions with their shortcuts. **Pass (agent, from the author's screenshot, 2026-11-18).** All 19 in the menu's groups; empty ones show "Record Shortcut"; Restore Defaults at the bottom. The planned snapshot check was dropped: snapshots came out blank and were removed (D27, R20).
+- [x] Resource bundle test (R17): `make install`, `swift package clean`, open Settings → Shortcuts and record a shortcut. Kakel does not crash. **Pass (the user, 2026-11-18).** Log: `topHalf shortcut set`, then `cleared`, after the clean.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
@@ -146,6 +146,8 @@ The user wants these after the first stable version (2026-11-18):
 - **Centering** on Next/Previous Display, as in the author's Rectangle. v1 keeps D11: the window keeps its spot.
 - **Moving the pointer** with the window to the other display.
 
+Only if development needs it: window snapshots (D27), removed in Phase 4.
+
 Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
 
 ## Phase 4 code review (2026-11-18)
@@ -172,8 +174,8 @@ Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by 
 - Shortcut text comes from `KakelCore.ShortcutFormat` plus the current keyboard layout (`UCKeyTranslate`), never from KeyboardShortcuts.
 - Hotkeys are bound once Kakel is trusted. While the menu is open, all hotkeys are off (`KeyboardShortcuts.isEnabled`), so a key pressed then does not fire after the menu closes (R8).
 - The menu items are made once and follow shortcut changes. A duplicate shows a warning line, for example "Left Half and Maximize share a shortcut".
-- New log lines: `leftHalf shortcut set: key 126 modifiers ⌃⌥`, `center shortcut cleared`, `all shortcuts reset to defaults`, `snapshot shortcuts: <file>`.
-- Snapshots (D27) are written 0.6 s after a page opens, and only the newest 30 are kept.
+- New log lines: `leftHalf shortcut set: key 126 modifiers ⌃⌥`, `center shortcut cleared`, `all shortcuts reset to defaults`.
+- Window snapshots (D27) were built, then removed: see "Surprises".
 
 ## Phase 3: design choices (2026-11-18)
 
@@ -240,6 +242,7 @@ Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by 
 ## Surprises
 
 - **Settings crashed with snapshots on (Phase 4, 2026-11-18).** Opening Settings in the release build aborted 0.6 s later: `swift_task_dealloc` → "freed pointer was not the last allocation", inside the specialized `Task.sleep(for:)` called from `WindowSnapshot.capture`. The debug build did not crash. With `debugSnapshots` off it did not crash (tested by the user). Crash report: `build/crash.ips` (git-ignored). A standalone test with the same code did not crash, so it looks like a compiler or runtime bug in this specialization. **Fix:** `WindowSnapshot` waits with `DispatchQueue.main.asyncAfter`. Kakel has no other `Task.sleep`; the one in KeyboardShortcuts serves `repeatingKeyDownEvents`, which Kakel does not use. **Rule:** avoid `Task.sleep` in Kakel.
+- **Window snapshots came out blank (Phase 4, R20).** `cacheDisplay` drew the title bar only: the glass sidebar never draws, and the SwiftUI page drew only sometimes. Standalone tests: `cacheDisplay` showed the page in some runs and not in others; `CALayer.render` and SwiftUI's `ImageRenderer` were no better. **Decision (the user):** remove snapshots (D27). The user sends a screenshot when a page needs a visual check. They can come back if development needs them.
 
 - **SwiftPM inside the sandbox (R16).** `swift package resolve` without `--disable-sandbox` fails with `sandbox-exec: sandbox_apply: Operation not permitted`. With the flag it works.
 - **`pgrep` inside the sandbox** sees no other processes. The `make install` wait loop works only outside the sandbox, where the user runs it.

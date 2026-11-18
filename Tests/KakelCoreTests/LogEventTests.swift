@@ -67,13 +67,6 @@ struct LogEventTests {
             == "duplicate shortcut: maximize, almostMaximize")
     }
 
-    @Test("A settings snapshot names the page and the file")
-    func snapshot() {
-        #expect(LogEvent.snapshot(page: LogToken("shortcuts"), file: LogToken("20261118-120000-shortcuts.png")).message
-            == "snapshot shortcuts: 20261118-120000-shortcuts.png")
-        #expect(LogEvent.snapshotFailed(page: LogToken("shortcuts")).isError)
-    }
-
     @Test("Launch, trust and quit lines keep the wording from Phases 0 and 2")
     func appLines() {
         #expect(LogEvent.launch(bundleID: LogToken("local.boalbert.kakel"), version: LogToken("0.1.0"), build: LogToken("1")).message

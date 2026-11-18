@@ -17,7 +17,7 @@ LOG_DIR := $(HOME)/Library/Logs/Kakel
 
 export SIGN_IDENTITY BUNDLE_ID SWIFT_FLAGS
 
-.PHONY: build test app run install verify logs snapshots reset-tcc sessions
+.PHONY: build test app run install verify logs reset-tcc sessions
 
 build:
 	swift build $(SWIFT_FLAGS)
@@ -49,11 +49,6 @@ verify:
 # Kakel's own log (DECISIONS D25). The agent reads this, not the system log.
 logs:
 	tail -n 200 $(LOG_DIR)/kakel.log
-
-# Newest snapshots of Kakel's own windows (DECISIONS D27).
-snapshots:
-	@files=$$(ls -t $(LOG_DIR)/snapshots/*.png 2>/dev/null); \
-		if [ -n "$$files" ]; then echo "$$files" | head -n 10; else echo "no snapshots"; fi
 
 # Removes Kakel's Accessibility permission. Ask the user first: only the user can grant it again.
 reset-tcc:
