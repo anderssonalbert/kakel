@@ -9,7 +9,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 - Phases 0 to 6 are closed, except one Phase 6 check the user does later: logout/login with Launch at login on (R14). Phase 7: size cycling added (D14), README explains the Accessibility calls exactly. Next: The user tests cycling, then one day of use.
 - README Motivation: fine for now (the user). License: MIT, as Clip.
 - Later, after v1: see "After v1".
-- `make test` passes 150 tests. `make verify` passes 16 checks.
+- `make test` passes 152 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -172,6 +172,22 @@ The user wants these after the first stable version (2026-11-18). Size cycling m
 Only if development needs it: window snapshots (D27), removed in Phase 4.
 
 Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
+
+## Phase 7 code review: size cycling (2026-11-18)
+
+`/code-review high` on `b537792..7f9b5eb`. All 9 findings are fixed in one commit (the fixes share files).
+
+| # | Finding |
+|---|---|
+| 1 | A skipped action (Next Display with one display) still saved a restore frame, so Restore then moved the window instead of beeping. |
+| 2 | Fixed-size windows cycled: only their position changed, so a repeat slid them sideways. |
+| 3 | The repeat check needed exact frames; an app that rounds by a point never got past ½. |
+| 4 | A refused write still counted as a press. |
+| 5 | The README's call list missed `AXIsProcessTrustedWithOptions`, and the fallback read the role of another app's element before the process check. |
+| 6 | Cycle sizes as floats, with a fuzzy match for the log label. Now `CycleSize`. |
+| 7 | `ActionReport.layout`'s comment did not match its use. |
+| 8 | `LayoutEngine.calculate` was a test-only wrapper, and PLAN described the old API. |
+| 9 | Two README sentences were too long. |
 
 ## Phase 6 code review (2026-11-18)
 
