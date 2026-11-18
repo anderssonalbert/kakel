@@ -6,9 +6,9 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0, 1 and 2 are closed. Phase 3 code is done; **its manual checks are open**. See "Manual test checklist", Phase 3.
+- Phases 0, 1 and 2 are closed. Phase 3 manual checks pass in Brave, Obsidian, Rex, Calculator and TextEdit; Finder and Safari are still to test.
 - `make test` passes 113 tests. `make verify` passes 16 checks.
-- Before the Phase 3 manual checks: The user quits Rectangle and other window managers (Phase A step 11).
+- Phase A step 11 (quit Rectangle and other window managers, turn off their launch at login): asked before the Phase 3 checks; the user to confirm.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -44,7 +44,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | Open |
+| 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | Pass, except Finder and Safari (not yet tested) |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -86,10 +86,11 @@ The user runs each launch. The agent then reads `make logs`.
 
 ### Phase 3
 The user quits Rectangle first (Phase A step 11). Test in Finder, Safari, Terminal, a Chromium browser and one Electron app.
-- [ ] Left Half, Right Half, a corner, First Third, Maximize, Almost Maximize and Center each put the window where the name says.
-- [ ] The action moves the app that was in front before the menu opened, not Kakel (R6).
-- [ ] For each click, the log shows `match` (calculated = resulting, ±1 pt). Terminal may show `MISMATCH` by its character grid (agent checks).
-- [ ] A sheet (open TextEdit → File → Save… and leave the sheet open) or a fixed-size window (System Settings, or Calculator) does not cause a crash or an error loop. With the sheet open, the log shows the move or `skipped: front window is a sheet`.
+- [x] Left Half, Right Half, a corner, First Third, Maximize, Almost Maximize and Center each put the window where the name says. **Pass (the user, 2026-11-18)** in Brave (Chromium), Obsidian (Electron) and Rex (terminal). The user also tried Next/Previous Display and Restore: pass.
+- [ ] Same in **Finder and Safari** (not yet tested).
+- [x] The action moves the app that was in front before the menu opened, not Kakel (R6). **Pass (the user, 2026-11-18).** R6 answered: a menu click keeps the other app in front.
+- [x] For each click, the log shows `match` (calculated = resulting, ±1 pt). **Pass (agent, 2026-11-18):** 34 action lines end in `match`, across `com.brave.Browser`, `md.obsidian`, `com.superlogical.rex`, including `nextDisplay`, `previousDisplay` and 3 `restore`. Rex matched exactly; no character-grid mismatch. No AX errors, no `clamped`.
+- [x] A sheet (open TextEdit → File → Save… and leave the sheet open) or a fixed-size window (System Settings, or Calculator) does not cause a crash or an error loop. **Pass (the user, 2026-11-18).** Log (agent): TextEdit `skipped: front window is a sheet` twice. Calculator (fixed size 230×408): the window moved to the calculated position and kept its size, so the log shows `MISMATCH` for Left Half, Right Half and Maximize. That is expected for a fixed-size window.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
