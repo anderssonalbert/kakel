@@ -8,7 +8,6 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 - Phases 0 to 3 are closed. Next: Phase 4 (global shortcuts and the Shortcuts page), after the author's go.
 - `make test` passes 113 tests. `make verify` passes 16 checks.
-- Phase A step 11 (quit Rectangle and other window managers, turn off their launch at login): asked before the Phase 3 checks; the user to confirm.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -34,13 +33,13 @@ Test results, open items and surprises. Read "Current status" first when you res
 | `debugSnapshots` | On (`defaults read local.boalbert.kakel debugSnapshots` prints 1, the user) | 2026-11-18 |
 | nono | 0.81.0, profile `kakel` | 2026-11-18 |
 
-Phase A step 11 (quit Rectangle and other window managers) is postponed. The user does it before the Phase 3 manual checks.
+Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-18).
 
 ## Phase status
 
 | Phase | Code | Automated checks | Manual checks |
 |---|---|---|---|
-| A | Done | Not applicable | Done, except step 11 (before Phase 3) |
+| A | Done | Not applicable | Done. Step 11: The user quit Rectangle; it is not active (2026-11-18). |
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
