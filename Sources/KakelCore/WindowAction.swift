@@ -1,5 +1,5 @@
 // Ported from Rectangle (MIT), Rectangle/WindowAction/WindowAction.swift at commit 8ab33d0:
-// the action set, `alternateDefault` shortcuts and `gapSharedEdge`.
+// the action set and `gapSharedEdge`. The default shortcuts are the author's own.
 // See NOTICE.md.
 
 /// Kakel's 19 window actions (DECISIONS section 3).
@@ -52,38 +52,31 @@ public enum WindowAction: String, CaseIterable, Sendable {
         }
     }
 
-    /// Rectangle's `alternateDefault` ("Recommended") shortcut. `nil` means no default.
+    /// The shortcut a new user gets. `nil` means no default.
+    ///
+    /// The author's shortcuts from the author's Rectangle setup (2026-11-18). They differ from
+    /// Rectangle's `alternateDefault`: the halves use ⌃⌥↑ and ⌃⌥↓, so ⌃⌥← and ⌃⌥→
+    /// are free for First Third and Last Two Thirds.
     public var defaultShortcut: KeyCombo? {
         let ctrlOpt = KeyModifier.control | KeyModifier.option
         let ctrlOptCmd = ctrlOpt | KeyModifier.command
-        let keyCode: UInt32
-        var modifiers = ctrlOpt
         switch self {
-        case .leftHalf: keyCode = KeyCode.leftArrow
-        case .rightHalf: keyCode = KeyCode.rightArrow
-        case .topHalf: keyCode = KeyCode.upArrow
-        case .bottomHalf: keyCode = KeyCode.downArrow
-        case .topLeft: keyCode = KeyCode.u
-        case .topRight: keyCode = KeyCode.i
-        case .bottomLeft: keyCode = KeyCode.j
-        case .bottomRight: keyCode = KeyCode.k
-        case .firstThird: keyCode = KeyCode.d
-        case .centerThird: keyCode = KeyCode.f
-        case .lastThird: keyCode = KeyCode.g
-        case .firstTwoThirds: keyCode = KeyCode.e
-        case .lastTwoThirds: keyCode = KeyCode.t
-        case .maximize: keyCode = KeyCode.returnKey
-        case .almostMaximize: return nil
-        case .center: keyCode = KeyCode.c
-        case .restore: keyCode = KeyCode.delete
-        case .nextDisplay:
-            keyCode = KeyCode.rightArrow
-            modifiers = ctrlOptCmd
-        case .previousDisplay:
-            keyCode = KeyCode.leftArrow
-            modifiers = ctrlOptCmd
+        case .leftHalf: return KeyCombo(keyCode: KeyCode.upArrow, modifiers: ctrlOpt)
+        case .rightHalf: return KeyCombo(keyCode: KeyCode.downArrow, modifiers: ctrlOpt)
+        case .topLeft: return KeyCombo(keyCode: KeyCode.u, modifiers: ctrlOpt)
+        case .topRight: return KeyCombo(keyCode: KeyCode.i, modifiers: ctrlOpt)
+        case .bottomLeft: return KeyCombo(keyCode: KeyCode.j, modifiers: ctrlOpt)
+        case .bottomRight: return KeyCombo(keyCode: KeyCode.k, modifiers: ctrlOpt)
+        case .firstThird: return KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrlOpt)
+        case .centerThird: return KeyCombo(keyCode: KeyCode.f, modifiers: ctrlOpt)
+        case .lastThird: return KeyCombo(keyCode: KeyCode.g, modifiers: ctrlOpt)
+        case .firstTwoThirds: return KeyCombo(keyCode: KeyCode.e, modifiers: ctrlOpt)
+        case .lastTwoThirds: return KeyCombo(keyCode: KeyCode.rightArrow, modifiers: ctrlOpt)
+        case .maximize: return KeyCombo(keyCode: KeyCode.returnKey, modifiers: ctrlOpt)
+        case .nextDisplay: return KeyCombo(keyCode: KeyCode.rightArrow, modifiers: ctrlOptCmd)
+        case .previousDisplay: return KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrlOptCmd)
+        case .topHalf, .bottomHalf, .almostMaximize, .center, .restore: return nil
         }
-        return KeyCombo(keyCode: keyCode, modifiers: modifiers)
     }
 
     /// Edges that touch another snapped window. These get half a gap, so two

@@ -144,7 +144,7 @@ Other:
 - Menu items show their shortcut with `setShortcut(for:)`. Disable all hotkeys in `menuWillOpen`, enable them in `menuDidClose` (R8).
 - At launch, run `ShortcutRules` on the stored shortcuts. Show a menu warning line for each duplicate.
 - `ShortcutRecorder` (D20): Kakel's own recorder, adapted from Clip's `Settings/ShortcutRecorder.swift`. It builds a `Shortcut(event:)`, checks `ShortcutRules`, then calls `KeyboardShortcuts.setShortcut(_:for:)`. It formats the shortcut text itself. Never `Shortcut.description` or `"\(shortcut)"`.
-- Settings window: Clip's window with the sidebar. This phase adds only the **Shortcuts** page: one `ShortcutRecorder` per action, grouped like the menu. A "Restore Defaults" button calls `KeyboardShortcuts.resetAll()`.
+- Settings window: Clip's window with the sidebar. This phase adds only the **Shortcuts** page: one `ShortcutRecorder` per action, grouped like the menu. A "Restore Defaults" button resets every action's shortcut with `KeyboardShortcuts.reset`.
 - Resource bundle test (R17): `make install`, `swift package clean`, open Settings → Shortcuts and record a shortcut. Kakel does not crash.
 
 **Acceptance:**
@@ -152,7 +152,7 @@ Other:
 - The menu shows each shortcut next to its item.
 - In Settings → Shortcuts, the user changes Left Half to another key. The new key works at once and after a relaunch. The old key does nothing (manual).
 - The user records a shortcut that another Kakel action uses. Kakel refuses it and names the other action (manual).
-- "Restore Defaults" brings back ⌃⌥← for Left Half (manual).
+- "Restore Defaults" brings back ⌃⌥↑ for Left Half (manual).
 - The settings window opens in front of the current app (manual; a snapshot cannot show this).
 - `WindowSnapshot` (D27) is in place. With `debugSnapshots` on, opening the Shortcuts page writes a PNG to `~/Library/Logs/Kakel/snapshots/`. The agent views it and checks that all 19 actions and their shortcuts are listed. Note in `FINDINGS.md` how close the snapshot is to the real window (R20).
 

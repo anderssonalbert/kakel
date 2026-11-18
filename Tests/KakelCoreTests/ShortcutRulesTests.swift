@@ -7,6 +7,8 @@ struct ShortcutRulesTests {
     private let ctrl = KeyModifier.control
     private let opt = KeyModifier.option
     private let shift = KeyModifier.shift
+    /// C (`kVK_ANSI_C`).
+    private let keyC: UInt32 = 8
     /// F5 (`kVK_F5`).
     private let f5Key: UInt32 = 96
 
@@ -29,7 +31,7 @@ struct ShortcutRulesTests {
 
     @Test("A shortcut another action uses is refused and names that action")
     func duplicateIsFound() {
-        let leftHalfKeys = KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrl | opt)
+        let leftHalfKeys = KeyCombo(keyCode: KeyCode.upArrow, modifiers: ctrl | opt)
         let problem = ShortcutRules.problem(leftHalfKeys, for: .maximize, assigned: defaults)
         #expect(problem == .usedBy(.leftHalf))
         #expect(problem?.message == "Left Half already uses this shortcut.")
@@ -37,7 +39,7 @@ struct ShortcutRulesTests {
 
     @Test("An action may keep its own shortcut")
     func ownShortcutIsAllowed() {
-        let leftHalfKeys = KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrl | opt)
+        let leftHalfKeys = KeyCombo(keyCode: KeyCode.upArrow, modifiers: ctrl | opt)
         #expect(ShortcutRules.problem(leftHalfKeys, for: .leftHalf, assigned: defaults) == nil)
     }
 
@@ -50,13 +52,13 @@ struct ShortcutRulesTests {
 
     @Test("Caps Lock and other extra bits do not hide a duplicate")
     func extraBitsIgnored() {
-        let withCapsLock = KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrl | opt | 1024)
+        let withCapsLock = KeyCombo(keyCode: KeyCode.upArrow, modifiers: ctrl | opt | 1024)
         #expect(ShortcutRules.problem(withCapsLock, for: .maximize, assigned: defaults) == .usedBy(.leftHalf))
     }
 
     @Test("Option alone is refused", arguments: [KeyModifier.option, KeyModifier.shift, KeyModifier.option | KeyModifier.shift])
     func optionOrShiftOnly(modifiers: UInt32) {
-        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.c, modifiers: modifiers)) == .optionOrShiftOnly)
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: keyC, modifiers: modifiers)) == .optionOrShiftOnly)
     }
 
     @Test("A key without modifiers is refused")
@@ -66,14 +68,14 @@ struct ShortcutRulesTests {
 
     @Test("⌘C is refused because most apps use it")
     func commandCIsReserved() {
-        let problem = ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.c, modifiers: cmd))
+        let problem = ShortcutRules.keyProblem(KeyCombo(keyCode: keyC, modifiers: cmd))
         #expect(problem == .reserved("⌘C"))
         #expect(problem?.message.hasPrefix("⌘C") == true)
     }
 
     @Test("A reserved key with more modifiers is allowed")
     func reservedWithMoreModifiers() {
-        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.c, modifiers: cmd | shift)) == nil)
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: keyC, modifiers: cmd | shift)) == nil)
     }
 
     @Test("F5 alone is allowed")
@@ -98,13 +100,22 @@ struct WindowActionTests {
         #expect(Set(WindowAction.allCases.map(\.rawValue)).count == 19)
     }
 
-    @Test("A new user gets Rectangle's recommended shortcuts")
+    @Test("A new user gets the author's Rectangle shortcuts")
     func defaults() {
         let ctrlOpt = KeyModifier.control | KeyModifier.option
-        #expect(WindowAction.leftHalf.defaultShortcut == KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrlOpt))
-        #expect(WindowAction.restore.defaultShortcut == KeyCombo(keyCode: KeyCode.delete, modifiers: ctrlOpt))
+        #expect(WindowAction.leftHalf.defaultShortcut == KeyCombo(keyCode: KeyCode.upArrow, modifiers: ctrlOpt))
+        #expect(WindowAction.rightHalf.defaultShortcut == KeyCombo(keyCode: KeyCode.downArrow, modifiers: ctrlOpt))
+        #expect(WindowAction.firstThird.defaultShortcut == KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrlOpt))
+        #expect(WindowAction.lastTwoThirds.defaultShortcut == KeyCombo(keyCode: KeyCode.rightArrow, modifiers: ctrlOpt))
         #expect(WindowAction.nextDisplay.defaultShortcut
             == KeyCombo(keyCode: KeyCode.rightArrow, modifiers: ctrlOpt | KeyModifier.command))
-        #expect(WindowAction.almostMaximize.defaultShortcut == nil)
+    }
+
+    @Test("Actions the user left without a shortcut start without one")
+    func noDefault() {
+        for action in [WindowAction.topHalf, .bottomHalf, .almostMaximize, .center, .restore] {
+            #expect(action.defaultShortcut == nil, "\(action)")
+        }
+        #expect(WindowAction.allCases.compactMap(\.defaultShortcut).count == 14)
     }
 }

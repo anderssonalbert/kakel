@@ -1,0 +1,62 @@
+import AppKit
+import KakelCore
+
+/// Writes a PNG of Kakel's own settings window (DECISIONS D27), so the agent can
+/// check a page without Screen Recording. On only when the setting
+/// `debugSnapshots` is true:
+/// `defaults write local.boalbert.kakel debugSnapshots -bool true`.
+///
+/// Kakel draws its own view with `cacheDisplay`, so the snapshot cannot show other
+/// apps, the menu bar menu, or blur and vibrancy (R20).
+enum WindowSnapshot {
+    static let directory = FileManager.default.homeDirectoryForCurrentUser
+        .appending(path: "Library/Logs/Kakel/snapshots", directoryHint: .isDirectory)
+    /// Older snapshots are deleted, so the folder stays small.
+    static let keep = 30
+    /// SwiftUI lays out a new page after the switch. Wait for it.
+    static let delay: Duration = .milliseconds(600)
+
+    static var isOn: Bool {
+        UserDefaults.standard.bool(forKey: "debugSnapshots")
+    }
+
+    static func capture(_ window: NSWindow, page: String) {
+        guard isOn else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: delay)
+            write(window, page: page)
+        }
+    }
+
+    private static func write(_ window: NSWindow, page: String) {
+        let pageToken = LogToken(page)
+        guard let view = window.contentView?.superview ?? window.contentView,
+              let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            return Log.write(.snapshotFailed(page: pageToken))
+        }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let stamp = Date().formatted(.verbatim(
+            "\(year: .defaultDigits)\(month: .twoDigits)\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)",
+            timeZone: .current, calendar: .current))
+        let name = "\(stamp)-\(page).png"
+        do {
+            guard let png = bitmap.representation(using: .png, properties: [:]) else {
+                return Log.write(.snapshotFailed(page: pageToken))
+            }
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try png.write(to: directory.appending(path: name))
+            Log.write(.snapshot(page: pageToken, file: LogToken(name)))
+            prune()
+        } catch {
+            Log.write(.snapshotFailed(page: pageToken))
+        }
+    }
+
+    private static func prune() {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        let pngs = files.filter { $0.pathExtension == "png" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+        for old in pngs.dropFirst(keep) {
+            try? FileManager.default.removeItem(at: old)
+        }
+    }
+}

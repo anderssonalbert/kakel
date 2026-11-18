@@ -6,8 +6,9 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 to 3 are closed. Next: Phase 4 (global shortcuts and the Shortcuts page), after the author's go.
-- `make test` passes 113 tests. `make verify` passes 16 checks.
+- Phases 0 to 3 are closed. Phase 4 code is done; its manual checks are open. See "Manual test checklist", Phase 4.
+- Later, after v1: see "After v1".
+- `make test` passes 120 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -44,6 +45,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
+| 4 | Done | `make test` 120/120, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -91,6 +93,16 @@ The user quits Rectangle first (Phase A step 11). Test in Finder, Safari, Termin
 - [x] For each click, the log shows `match` (calculated = resulting, ±1 pt). **Pass (agent, 2026-11-18):** 34 action lines end in `match`, across `com.brave.Browser`, `md.obsidian`, `com.superlogical.rex`, including `nextDisplay`, `previousDisplay` and 3 `restore`. Rex matched exactly; no character-grid mismatch. No AX errors, no `clamped`.
 - [x] A sheet (open TextEdit → File → Save… and leave the sheet open) or a fixed-size window (System Settings, or Calculator) does not cause a crash or an error loop. **Pass (the user, 2026-11-18).** Log (agent): TextEdit `skipped: front window is a sheet` twice. Calculator (fixed size 230×408): the window moved to the calculated position and kept its size, so the log shows `MISMATCH` for Left Half, Right Half and Maximize. That is expected for a fixed-size window.
 
+### Phase 4
+- [ ] Each default shortcut works in at least 3 apps. Defaults: Left/Right Half ⌃⌥↑/⌃⌥↓, corners ⌃⌥U/I/J/K, First Third ⌃⌥←, Center Third ⌃⌥F, Last Third ⌃⌥G, First Two Thirds ⌃⌥E, Last Two Thirds ⌃⌥→, Maximize ⌃⌥↩, Next/Previous Display ⌃⌥⌘→/⌃⌥⌘←.
+- [ ] The menu shows each shortcut next to its item.
+- [ ] Settings → Shortcuts: change Left Half to another key. The new key works at once and after a relaunch. The old key does nothing.
+- [ ] Record a shortcut that another action uses. Kakel refuses it and names the other action.
+- [ ] "Restore Defaults" brings back ⌃⌥↑ for Left Half.
+- [ ] The settings window opens in front of the current app.
+- [ ] With `debugSnapshots` on, opening Settings writes a PNG to `~/Library/Logs/Kakel/snapshots/`. The agent checks that all 19 actions and their shortcuts are listed, and notes how close the snapshot is to the real window (R20).
+- [ ] Resource bundle test (R17): `make install`, `swift package clean`, open Settings → Shortcuts and record a shortcut. Kakel does not crash.
+
 ## Sandbox test (R19, DECISIONS section 6)
 
 Run by the agent inside the `kakel` profile, 2026-11-18.
@@ -126,6 +138,26 @@ Other results from Phase A:
 - `Clamp` differs from Rectangle in one case: a window larger than the screen keeps its top and left edges on the screen, so the title bar stays reachable (review finding 3).
 - `LayoutSettings` pulls values into the settings page's ranges: gap 0–30 pt, Almost Maximize 50–100 %.
 - `RestoreHistory` keeps at most 100 windows and drops the one saved first.
+
+## After v1
+
+The user wants these after the first stable version (2026-11-18):
+- **Size cycling** on repeated side actions (½, ⅔, ⅓), as in the author's Rectangle. Important to the user. v1 keeps D14: a repeat gives the same result.
+- **Centering** on Next/Previous Display, as in the author's Rectangle. v1 keeps D11: the window keeps its spot.
+- **Moving the pointer** with the window to the other display.
+
+Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
+
+## Phase 4: design choices (2026-11-18)
+
+- Default shortcuts are the author's own Rectangle shortcuts (DECISIONS section 3). Top Half, Bottom Half, Almost Maximize, Center and Restore start without a shortcut.
+- The user kept the key rules (D23): the recorder refuses shortcuts with no ⌘ or ⌃ (except F-keys), standard ⌘ shortcuts, duplicates between Kakel actions, and shortcuts macOS already uses (`Shortcut.isTakenBySystem`).
+- Kakel's own `ShortcutRecorder` (D20), adapted from Clip. Click the field, press the keys. Escape or Delete without modifiers cancels. While recording, all hotkeys are off. The × button removes a shortcut.
+- Shortcut text comes from `KakelCore.ShortcutFormat` plus the current keyboard layout (`UCKeyTranslate`), never from KeyboardShortcuts.
+- Hotkeys are bound once Kakel is trusted. While the menu is open, all hotkeys are off (`KeyboardShortcuts.isEnabled`), so a key pressed then does not fire after the menu closes (R8).
+- The menu items are made once and follow shortcut changes. A duplicate shows a warning line, for example "Left Half and Maximize share a shortcut".
+- New log lines: `leftHalf shortcut set: key 126 modifiers ⌃⌥`, `center shortcut cleared`, `all shortcuts reset to defaults`, `snapshot shortcuts: <file>`.
+- Snapshots (D27) are written 0.6 s after a page opens, and only the newest 30 are kept.
 
 ## Phase 3: design choices (2026-11-18)
 

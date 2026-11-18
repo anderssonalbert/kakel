@@ -11,6 +11,15 @@ public enum LogEvent: Sendable, Equatable {
     case skipped(WindowAction, bundleID: LogToken, reason: SkipReason)
     /// An Accessibility call failed. `code` is the raw `AXError` value.
     case axError(WindowAction, bundleID: LogToken, call: AXCall, code: Int32)
+    /// The user recorded or cleared a shortcut in Settings. `nil` means cleared.
+    case shortcutChanged(WindowAction, KeyCombo?)
+    /// "Restore Defaults" in Settings.
+    case shortcutsReset
+    /// Two or more actions share one shortcut (found at launch).
+    case duplicateShortcut([WindowAction])
+    /// A settings page snapshot was written (D27). `file` is the file name.
+    case snapshot(page: LogToken, file: LogToken)
+    case snapshotFailed(page: LogToken)
 
     /// The Accessibility calls whose errors Kakel logs.
     public enum AXCall: String, Sendable {
@@ -20,8 +29,10 @@ public enum LogEvent: Sendable, Equatable {
 
     /// Errors go to the error level, everything else to info.
     public var isError: Bool {
-        if case .axError = self { return true }
-        return false
+        switch self {
+        case .axError, .snapshotFailed: true
+        default: false
+        }
     }
 
     /// The category in `os.Logger` and in `kakel.log`.
@@ -30,6 +41,8 @@ public enum LogEvent: Sendable, Equatable {
         case .launch, .quit: "app"
         case .trust: "permission"
         case .action, .skipped, .axError: "action"
+        case .shortcutChanged, .shortcutsReset, .duplicateShortcut: "shortcuts"
+        case .snapshot, .snapshotFailed: "settings"
         }
     }
 
@@ -54,6 +67,17 @@ public enum LogEvent: Sendable, Equatable {
             return "\(action.rawValue) app \(bundleID) skipped: \(reason.rawValue)"
         case let .axError(action, bundleID, call, code):
             return "\(action.rawValue) app \(bundleID) \(call.rawValue) failed: AXError \(code)"
+        case let .shortcutChanged(action, combo):
+            guard let combo else { return "\(action.rawValue) shortcut cleared" }
+            return "\(action.rawValue) shortcut set: key \(combo.keyCode) modifiers \(ShortcutFormat.modifierSymbols(combo.modifiers))"
+        case .shortcutsReset:
+            return "all shortcuts reset to defaults"
+        case let .duplicateShortcut(actions):
+            return "duplicate shortcut: " + actions.map(\.rawValue).joined(separator: ", ")
+        case let .snapshot(page, file):
+            return "snapshot \(page): \(file)"
+        case let .snapshotFailed(page):
+            return "snapshot \(page) failed"
         }
     }
 

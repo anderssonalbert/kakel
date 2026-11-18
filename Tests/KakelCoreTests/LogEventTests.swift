@@ -57,6 +57,23 @@ struct LogEventTests {
         #expect(event.message == "maximize app com.apple.Terminal set size failed: AXError -25204")
     }
 
+    @Test("A shortcut change in Settings is logged with its key, not its text")
+    func shortcutChanged() {
+        let combo = KeyCombo(keyCode: KeyCode.upArrow, modifiers: KeyModifier.control | KeyModifier.option)
+        #expect(LogEvent.shortcutChanged(.leftHalf, combo).message == "leftHalf shortcut set: key 126 modifiers ⌃⌥")
+        #expect(LogEvent.shortcutChanged(.center, nil).message == "center shortcut cleared")
+        #expect(LogEvent.shortcutsReset.category == "shortcuts")
+        #expect(LogEvent.duplicateShortcut([.maximize, .almostMaximize]).message
+            == "duplicate shortcut: maximize, almostMaximize")
+    }
+
+    @Test("A settings snapshot names the page and the file")
+    func snapshot() {
+        #expect(LogEvent.snapshot(page: LogToken("shortcuts"), file: LogToken("20261118-120000-shortcuts.png")).message
+            == "snapshot shortcuts: 20261118-120000-shortcuts.png")
+        #expect(LogEvent.snapshotFailed(page: LogToken("shortcuts")).isError)
+    }
+
     @Test("Launch, trust and quit lines keep the wording from Phases 0 and 2")
     func appLines() {
         #expect(LogEvent.launch(bundleID: LogToken("local.boalbert.kakel"), version: LogToken("0.1.0"), build: LogToken("1")).message

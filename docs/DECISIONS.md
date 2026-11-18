@@ -51,7 +51,7 @@ Rectangle's keyboard path: hotkey → `ShortcutManager.execute` → `WindowManag
 |---|---|---|---|
 | D1 | Language, UI | Swift 6. AppKit for the app shell (status item, menu, settings window). SwiftUI for the settings pages inside the window. | Same split as Clip (verified in Clip). |
 | D2 | App type | Agent app (`LSUIElement = true`). `main.swift` + `AppDelegate` + `NSStatusItem` with an `NSMenu`. Left click opens the menu. | Clip's structure (verified in Clip). Rectangle also uses `NSStatusItem` + `NSMenu` and runs menu actions on the frontmost app (verified in code). A status item menu does not make Kakel the active app. This replaces the SwiftUI `MenuBarExtra` from the earlier plan. |
-| D3 | Hotkeys | `KeyboardShortcuts`, `exact: "3.1.0"`. The author's choice. | Carbon `RegisterEventHotKey` inside, no extra permission. Kakel uses UserDefaults storage, `onKeyDown`, `getShortcut`/`setShortcut(_:for:)`, `resetAll`, `disable`/`enable`, `Shortcut(event:)` and `NSMenuItem.setShortcut(for:)` (verified in code). Kakel does **not** use KeyboardShortcuts' recorder (`Recorder`, `RecorderCocoa`, `.shortcutValidation`) or `Shortcut.description`: they read the package's resource bundle, which a signed app cannot hold (D20, R17). Clip's own `HotKey.swift` is not reused: it registers every hotkey with ID 1 and its handler does not check the ID, so it supports one shortcut only (verified in code). |
+| D3 | Hotkeys | `KeyboardShortcuts`, `exact: "3.1.0"`. The author's choice. | Carbon `RegisterEventHotKey` inside, no extra permission. Kakel uses UserDefaults storage, `onKeyDown`, `getShortcut`/`setShortcut(_:for:)`, `reset`, `isEnabled`, `Shortcut.isTakenBySystem` and `NSMenuItem.setShortcut(for:)` (verified in code). Kakel does **not** use KeyboardShortcuts' recorder (`Recorder`, `RecorderCocoa`, `.shortcutValidation`) or `Shortcut.description`: they read the package's resource bundle, which a signed app cannot hold (D20, R17). Clip's own `HotKey.swift` is not reused: it registers every hotkey with ID 1 and its handler does not check the ID, so it supports one shortcut only (verified in code). |
 | D4 | Window access | Public AX API: `kAXFocusedWindowAttribute`, `kAXWindowsAttribute`, `kAXPositionAttribute`, `kAXSizeAttribute`. | Same as Rectangle. |
 | D5 | Front window | Frontmost app → focused window → first item in `kAXWindows` → system-wide focused element's window. Stop there. | Rectangle has one more fallback with `CGWindowListCopyWindowInfo` and the private `_AXUIElementGetWindow` (verified in code). The hard rules forbid it. |
 | D6 | Frame write | Size → position → size. Read the frame back. If the window is outside `visibleFrame`, move it inside (clamp). On a move to another display, if the size is wrong, write again at once, then once more after 25 ms. | Rectangle's `setFrame`, `BestEffortWindowMover` and cross-display retry (`WindowManager.crossDisplayRetries`) (verified in code). Rectangle's newer `setImmediateFrame` heuristics are skipped. |
@@ -83,24 +83,23 @@ All rects are in Cocoa coordinates. `V` = `visibleFrame` of the target screen. "
 
 | Action | Default | Rect |
 |---|---|---|
-| Left Half | ⌃⌥← | `w = floor(V.width/2 + 0.0001)`, x = `V.minX` |
-| Right Half | ⌃⌥→ | same `w`, x = `V.maxX − w` |
-| Top Half | ⌃⌥↑ | `h = floor(V.height/2 + 0.0001)`, y = `V.maxY − h` |
-| Bottom Half | ⌃⌥↓ | same `h`, y = `V.minY` |
+| Left Half | ⌃⌥↑ | `w = floor(V.width/2 + 0.0001)`, x = `V.minX` |
+| Right Half | ⌃⌥↓ | same `w`, x = `V.maxX − w` |
+| Top Half | none | `h = floor(V.height/2 + 0.0001)`, y = `V.maxY − h` |
+| Bottom Half | none | same `h`, y = `V.minY` |
 | Top Left / Top Right / Bottom Left / Bottom Right | ⌃⌥U / ⌃⌥I / ⌃⌥J / ⌃⌥K | half width × half height, at the matching corner |
-| First Third | ⌃⌥D | landscape: `w = floor(V.width/3)` at left. Portrait: `h = floor(V.height/3)` at top |
+| First Third | ⌃⌥← | landscape: `w = floor(V.width/3)` at left. Portrait: `h = floor(V.height/3)` at top |
 | Center Third | ⌃⌥F | landscape: `x = V.minX + t`, `w = V.width − 2t`, `t = floor(V.width/3)`. Portrait: same on y |
 | Last Third | ⌃⌥G | landscape: `w = floor(V.width/3)` at right. Portrait: at bottom |
 | First Two Thirds | ⌃⌥E | landscape: `w = floor(V.width·2/3)` at left. Portrait: at top |
-| Last Two Thirds | ⌃⌥T | landscape: `w = floor(V.width·2/3)` at right. Portrait: at bottom |
+| Last Two Thirds | ⌃⌥→ | landscape: `w = floor(V.width·2/3)` at right. Portrait: at bottom |
 | Maximize | ⌃⌥↩ | `V` |
 | Almost Maximize | none | `round(V.width·0.9)` × `round(V.height·0.9)`, centered with `round` |
-| Center | ⌃⌥C | keep size, center with `round`. If one side is larger than `V`, fill that axis. If both are larger, return `V` |
-| Restore | ⌃⌥⌫ | saved frame |
+| Center | none | keep size, center with `round`. If one side is larger than `V`, fill that axis. If both are larger, return `V` |
+| Restore | none | saved frame |
 | Next Display / Previous Display | ⌃⌥⌘→ / ⌃⌥⌘← | `DisplayTransfer` (D11) |
 
-- All defaults come from `WindowAction.alternateDefault`. ⌫ is `kVK_Delete` (Backspace).
-- Rectangle also binds Center Two Thirds to ⌃⌥R. Not in the core set.
+- The defaults are the author's own Rectangle shortcuts (2026-11-18), not Rectangle's `alternateDefault`. The halves use ⌃⌥↑ and ⌃⌥↓, so ⌃⌥← and ⌃⌥→ are free for First Third and Last Two Thirds. Actions marked "none" start without a shortcut; the user can record one in Settings.
 - Gap rule (D12): inset the rect by `gap` on all sides. On each edge in `gapSharedEdge`, give back `gap/2`. Shared edges: Left Half → right; Right Half → left; Top Half → bottom; Bottom Half → top; corners → the two inner edges; First Third → right; Center Third → left and right; Last Third → left; First Two Thirds → right; Last Two Thirds → left. Portrait: the same on top and bottom.
 
 ## 4. macOS API notes
@@ -254,6 +253,11 @@ kakel/
 | R20 | A snapshot drawn by `cacheDisplay` can differ from the real window. Sidebar blur (vibrancy) and materials may not render. | To test (Phase 4) | Use snapshots for layout and text. The user checks colors and blur by eye. |
 
 ## 10. Change log
+
+**2026-11-18, Phase 4**
+- Default shortcuts are the author's Rectangle shortcuts (section 3).
+- The user kept the key rules (D23), although the author's Rectangle has "Remove keyboard shortcut restrictions" on.
+- After v1, not in the first stable version (the author's choice): size cycling on repeated halves (D14 stays for v1), centering on Next/Previous Display (D11 stays for v1), moving the pointer with the window.
 
 **2026-11-18, Phase 0**
 - R19 confirmed: the agent has no `open` grant. The user launches Kakel (D26, section 6 fallback).
