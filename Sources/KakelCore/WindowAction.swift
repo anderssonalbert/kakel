@@ -1,5 +1,5 @@
 // Ported from Rectangle (MIT), Rectangle/WindowAction/WindowAction.swift at commit 8ab33d0:
-// the action set, `alternateDefault` shortcuts, `gapsApplicable` and `gapSharedEdge`.
+// the action set, `alternateDefault` shortcuts and `gapSharedEdge`.
 // See NOTICE.md.
 
 /// Kakel's 19 window actions (DECISIONS section 3).
@@ -86,22 +86,11 @@ public enum WindowAction: String, CaseIterable, Sendable {
         return KeyCombo(keyCode: keyCode, modifiers: modifiers)
     }
 
-    /// Whether the gap setting applies (DECISIONS D12).
-    public var usesGaps: Bool {
-        switch self {
-        case .leftHalf, .rightHalf, .topHalf, .bottomHalf,
-             .topLeft, .topRight, .bottomLeft, .bottomRight,
-             .firstThird, .centerThird, .lastThird, .firstTwoThirds, .lastTwoThirds,
-             .maximize:
-            true
-        case .almostMaximize, .center, .restore, .nextDisplay, .previousDisplay:
-            false
-        }
-    }
-
     /// Edges that touch another snapped window. These get half a gap, so two
-    /// neighbors are one gap apart (DECISIONS section 3). Thirds depend on the
-    /// screen's orientation: landscape splits left to right, portrait top to bottom.
+    /// neighbors are one gap apart (DECISIONS section 3). Only the snap actions
+    /// (halves, corners, thirds, Maximize) use gaps (D12); `LayoutEngine` applies them.
+    /// Thirds depend on the screen's orientation: landscape splits left to right,
+    /// portrait top to bottom.
     public func gapSharedEdges(landscape: Bool) -> Edges {
         switch self {
         case .leftHalf: .right

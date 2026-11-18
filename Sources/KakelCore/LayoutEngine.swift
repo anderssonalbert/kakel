@@ -33,15 +33,20 @@ public enum LayoutEngine {
             return almostMaximize(in: visible, ratio: settings.almostMaximizeRatio)
         case .center:
             return center(windowFrame, in: visible)
-        default:
-            let rect = snapRect(for: action, in: visible)
-            return withGaps(rect, action: action, visible: visible, gap: settings.gapSize)
+        case .leftHalf, .rightHalf, .topHalf, .bottomHalf,
+             .topLeft, .topRight, .bottomLeft, .bottomRight,
+             .firstThird, .centerThird, .lastThird, .firstTwoThirds, .lastTwoThirds,
+             .maximize:
+            let landscape = visible.width > visible.height
+            let rect = snapRect(for: action, in: visible, landscape: landscape)
+            return Gaps.apply(rect, sharedEdges: action.gapSharedEdges(landscape: landscape),
+                              gap: settings.gapSize)
         }
     }
 
     /// The rect for a snap action (halves, corners, thirds, Maximize), without gaps.
-    static func snapRect(for action: WindowAction, in visible: CGRect) -> CGRect {
-        let landscape = visible.width > visible.height
+    /// `calculate` handles the other actions and never passes them here.
+    private static func snapRect(for action: WindowAction, in visible: CGRect, landscape: Bool) -> CGRect {
         switch action {
         case .leftHalf: return horizontalPart(of: visible, fraction: 0.5, atEnd: false)
         case .rightHalf: return horizontalPart(of: visible, fraction: 0.5, atEnd: true)
@@ -56,15 +61,8 @@ public enum LayoutEngine {
         case .lastThird: return third(of: visible, landscape: landscape, position: .last)
         case .firstTwoThirds: return twoThirds(of: visible, landscape: landscape, first: true)
         case .lastTwoThirds: return twoThirds(of: visible, landscape: landscape, first: false)
-        case .maximize: return visible
-        case .almostMaximize, .center, .restore, .nextDisplay, .previousDisplay: return visible
+        case .maximize, .almostMaximize, .center, .restore, .nextDisplay, .previousDisplay: return visible
         }
-    }
-
-    private static func withGaps(_ rect: CGRect, action: WindowAction, visible: CGRect, gap: CGFloat) -> CGRect {
-        guard action.usesGaps else { return rect }
-        let landscape = visible.width > visible.height
-        return Gaps.apply(rect, sharedEdges: action.gapSharedEdges(landscape: landscape), gap: gap)
     }
 
     // MARK: Halves and corners (HalfSplitFrameCalculation)
