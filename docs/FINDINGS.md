@@ -6,7 +6,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 and 1 are closed. Phase 2: all manual checks pass; one recheck on the final build is open. See "Manual test checklist", Phase 2.
+- Phases 0, 1 and 2 are closed. Phase 3 is in progress.
 - `make test` passes 96 tests. `make verify` passes 16 checks.
 - Open from earlier reviews: Phase 0 finding 9 (typed log fields) is due in Phase 3.
 - Before the Phase 3 manual checks: The user quits Rectangle and other window managers (Phase A step 11).
@@ -44,7 +44,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 | A | Done | Not applicable | Done, except step 11 (before Phase 3) |
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
-| 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | Pass (2026-11-18); recheck on the final build open |
+| 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -82,7 +82,7 @@ The user runs each launch. The agent then reads `make logs`.
 - [x] "Open Accessibility Settings…" opens Privacy & Security → Accessibility. **Pass (the user, 2026-11-18).**
 - [x] After the user grants access, the warning disappears within 1 s, without a relaunch. **Pass (the user, 2026-11-18).** Log (agent): `10:27:57 trusted: false`, then `10:28:37 trusted: true` with no launch line between.
 - [x] After `make install` of a rebuild, the log shows "trusted: true" at launch, and the menu has no warning. **Pass (2026-11-18).** Log (agent): `10:28:59 launch`, then `10:28:59 trusted: true`. The signed rebuild kept the permission (D18, R1).
-- [ ] Recheck on the final build (`c2c7b57`): The author's test ran while the review fixes were being written. `make install`, open the menu: no warning. The log shows `trusted: true` at launch.
+- [x] Recheck on the final build (`c2c7b57`): `make install`, open the menu: no warning. **Pass (the user, 2026-11-18).** Log (agent): `10:33:25 launch`, `trusted: true`.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
