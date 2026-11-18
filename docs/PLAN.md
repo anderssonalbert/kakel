@@ -171,10 +171,9 @@ If the user has only one display, test the display part with an external display
 - With two displays, one placed lower or higher than the other: every action lands on the display that holds most of the window.
 - Next and Previous Display move a left-half window to the left half of the other display, and a maximized window stays maximized.
 - No window ends partly off-screen.
-- Restore after Left Half then Maximize puts the window back where it was before Left Half.
-- Restore after the user moves the window by hand, then Left Half: the window goes back to the hand-placed frame.
-- Restore on a window Kakel never moved: a beep, nothing moves.
-- Restore works in Finder, Safari, Terminal, a Chromium browser and one Electron app (R12).
+- A window moved to the larger display gets its full size. If macOS limited it, the log shows `retried` and `match` (D6).
+- Restore, one quick check in one app (the user seldom uses Restore, 2026-11-18): Restore after Left Half then Maximize puts the window back where it was before Left Half. Restore on a window Kakel never moved: a beep, nothing moves.
+- The hand-moved case and the 5-app round (R12) are covered by unit tests only. Fix R12 if the user sees Restore fail.
 
 **Before Phase 6:** run `/ultrareview` on all work so far. Fix the findings, each in its own commit, with tests where the logic is in `KakelCore`.
 

@@ -60,21 +60,38 @@ final class ActionExecutor {
         let targetScreen = ScreenMath.screenContaining(Coordinates.flip(target, primaryMaxY: primaryMaxY),
                                                        in: screens) ?? screen
         let visible = Coordinates.flip(targetScreen.visibleFrame, primaryMaxY: primaryMaxY)
+        let movedAcrossDisplays = targetScreen.frame != screen.frame
 
-        let outcome = window.withEnhancedUIOff { () -> (resulting: CGRect?, clamped: Bool) in
-            let failures = window.setFrame(target)
+        let outcome = window.withEnhancedUIOff { () -> (resulting: CGRect?, clamped: Bool, retries: Int) in
+            var failures = window.setFrame(target)
             logFailures(failures, action: action, window: window)
-            if failures.contains(where: { $0.1 == .cannotComplete }) { return (nil, false) }
+            if failures.contains(where: { $0.1 == .cannotComplete }) { return (nil, false, 0) }
 
-            let resulting = window.frame
+            // D6: macOS may limit the size to the old display during the move.
+            var resulting = window.frame
+            var retries = 0
+            let resizable = window.isResizable
+            for delay in CrossDisplayRetry.delays {
+                guard CrossDisplayRetry.needsRetry(target: target.size, resulting: resulting?.size,
+                                                   movedAcrossDisplays: movedAcrossDisplays,
+                                                   resizable: resizable) else { break }
+                // A short block on the main thread, once, and only after a display move.
+                // Not `Task.sleep` (see FINDINGS, "Surprises").
+                if delay > 0 { Thread.sleep(forTimeInterval: delay) }
+                failures = window.setFrame(target)
+                logFailures(failures, action: action, window: window)
+                retries += 1
+                if failures.contains(where: { $0.1 == .cannotComplete }) { return (nil, false, retries) }
+                resulting = window.frame
+            }
             // Restore puts the window back exactly, also where it hung off the screen
             // before (D13). Other actions move a window that could not shrink back on.
             guard action != .restore, let resulting,
                   let correction = Clamp.correction(for: resulting, on: visible, gap: settings.gapSize) else {
-                return (resulting, false)
+                return (resulting, false, retries)
             }
             logFailures(window.move(to: correction.origin), action: action, window: window)
-            return (window.frame, true)
+            return (window.frame, true, retries)
         }
         guard let outcome else { return skip(action, appID, .appNotResponding) }
 
@@ -83,7 +100,7 @@ final class ActionExecutor {
         }
         Log.write(.action(ActionReport(action: action, bundleID: window.bundleID, visibleFrame: visible,
                                        current: current, calculated: target, resulting: outcome.resulting,
-                                       clamped: outcome.clamped)))
+                                       clamped: outcome.clamped, retries: outcome.retries)))
     }
 
     private func skip(_ action: WindowAction, _ bundleID: LogToken, _ reason: SkipReason) {

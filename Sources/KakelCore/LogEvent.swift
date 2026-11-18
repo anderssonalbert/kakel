@@ -55,6 +55,7 @@ public enum LogEvent: Sendable, Equatable {
             line += " calculated \(Self.format(report.calculated))"
             line += " resulting \(report.resulting.map(Self.format) ?? "unreadable")"
             line += report.matches ? " match" : " MISMATCH"
+            if report.retries > 0 { line += " retried \(report.retries)" }
             if report.clamped { line += " clamped" }
             return line
         case let .skipped(action, bundleID, reason):

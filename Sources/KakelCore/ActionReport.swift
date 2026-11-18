@@ -17,9 +17,11 @@ public struct ActionReport: Sendable, Equatable {
     public var resulting: CGRect?
     /// True when Kakel moved the window back onto the screen after the write.
     public var clamped: Bool
+    /// How many times Kakel wrote the frame again after a move to another display (D6).
+    public var retries: Int
 
     public init(action: WindowAction, bundleID: LogToken, visibleFrame: CGRect, current: CGRect,
-                calculated: CGRect, resulting: CGRect?, clamped: Bool) {
+                calculated: CGRect, resulting: CGRect?, clamped: Bool, retries: Int = 0) {
         self.action = action
         self.bundleID = bundleID
         self.visibleFrame = visibleFrame
@@ -27,6 +29,7 @@ public struct ActionReport: Sendable, Equatable {
         self.calculated = calculated
         self.resulting = resulting
         self.clamped = clamped
+        self.retries = retries
     }
 
     /// True when every edge of `resulting` is within `tolerance` of `calculated`.

@@ -23,6 +23,13 @@ struct LogEventTests {
         #expect(line.hasSuffix("resulting 0,38 760x944 MISMATCH clamped"))
     }
 
+    @Test("A move that needed a second write across displays says so")
+    func retried() {
+        var moved = report(resulting: rect(0, 38, 756, 944))
+        moved.retries = 1
+        #expect(LogEvent.action(moved).message.hasSuffix(" match retried 1"))
+    }
+
     @Test("A window within 1 pt of the calculated frame matches")
     func tolerance() {
         #expect(report(resulting: rect(1, 38, 755, 945)).matches)

@@ -241,7 +241,7 @@ kakel/
 | R9 | Shortcut conflicts with other apps or the real Rectangle. | Known | Quit Rectangle (Phase A). D23 for duplicates inside Kakel. |
 | R10 | `visibleFrame` can be stale after Dock changes. | Verified in code (Rectangle reads the Dock through AX to fix it) | Accept for v1. The log shows `visibleFrame`. |
 | R11 | Shortcuts work while Mission Control is open and move a hidden window. | Verified in code (Rectangle issue #1739) | Accept for v1. |
-| R12 | The `AXUIElement` hash is not stable for some apps, so Restore fails. | To test | Phase 5 check in 5 apps. Fallback: match by pid and last placed frame. |
+| R12 | The `AXUIElement` hash is not stable for some apps, so Restore fails. | Not tested in 5 apps (the user seldom uses Restore, 2026-11-18) | Fix only if the user sees Restore fail. Fallback: match by pid and last placed frame. |
 | R13 | The certificate expires (about one year). | External source; happened during Clip | Phase A checks the expiry date. Renewal needs one new Accessibility grant. |
 | R14 | `SMAppService` needs approval, or fails from `~/Applications`. | To test | Show `.requiresApproval` in Settings with a button to `SMAppService.openSystemSettingsLoginItems()`. Phase 6 logout/login check. |
 | R15 | Swift 6 concurrency errors around AX and Carbon callbacks. | Low risk | `KakelApp` uses MainActor default isolation, as Clip and KeyboardShortcuts do. |
