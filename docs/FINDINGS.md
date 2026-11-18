@@ -7,9 +7,11 @@ Test results, open items and surprises. Read "Current status" first when you res
 **Where we are**
 
 - Kakel works and is in daily use on the author's Mac. Phases A to 6 are closed. Phase 7 (polish and final check) is in progress.
-- Phase 7 so far: size cycling added at the author's request (D14), reviewed and tested; the README lists every Accessibility call Kakel makes; Kakel has an app icon: The author's Icon Composer file, compiled by `actool` in `bundle.sh`.
+- Phase 7 so far: size cycling added at the author's request (D14), reviewed and tested; the README lists every Accessibility call Kakel makes; Kakel has an app icon: The author's Icon Composer file, compiled by `actool` in `bundle.sh`. **Works (the user, 2026-11-18).**
 - `make test` passes 152 tests. `make verify` passes 17 checks. The README build from a clean clone works.
 - The repo has a private GitHub remote (`origin`). The user pushes; the agent only commits. The history was checked for private data before the first push (2026-11-18).
+
+**Paused (2026-11-18, the user).** Resume here.
 
 **Next**
 
