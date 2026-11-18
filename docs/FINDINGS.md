@@ -42,6 +42,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 |---|---|---|---|
 | A | Done | Not applicable | Done, except step 11 (before Phase 3) |
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
+| 1 | Done | `make test` 85/85, `make verify` 16/16 (2026-11-18) | None needed |
 
 Commits: Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -94,6 +95,18 @@ Other results from Phase A:
 - `curl https://example.com` fails (proxy 403). GitHub works.
 - `nono why` reports writes to `reference/` as allowed. It does not see the raw Seatbelt deny rule. The real write fails.
 - In zsh, `log` is a shell builtin. Call `/usr/bin/log` to test the real command.
+
+## Phase 1: design choices (2026-11-18)
+
+- `LayoutEngine.calculate` applies gaps itself, from `LayoutSettings.gapSize`. The executor (Phase 3) does not call `Gaps`.
+- Center with a window too wide and too tall returns the visible frame **without** gaps, as DECISIONS section 3 and D12 say. Rectangle turns this case into Maximize and applies Maximize's gaps. The difference shows only with gaps on.
+- Next and Previous Display: a window against all four edges is maximized on the target, with gaps, as Rectangle does. Other windows use `DisplayTransfer`, which carries the gaps over.
+- `Clamp` works in Accessibility coordinates (y down), like Rectangle's `WindowFrameBounds.constrained`. The executor passes the flipped `visibleFrame`.
+- `DisplayTransfer` names the vertical contact edges in Cocoa terms (`minY` is `bottom`). Rectangle calls `minY` `top`, but its rects are in Cocoa coordinates too. Only the "all four edges" check uses the edges, so behavior is the same.
+- `KeyCombo` holds Carbon key codes and modifier masks, so `ShortcutRules` stays pure. The app converts from `KeyboardShortcuts.Shortcut.carbonKeyCode` and `carbonModifiers`.
+- `ShortcutRules.problem` names the other action ("Left Half already uses this shortcut."). Phase 4's recorder shows that message.
+- Shortcut display text (Clip's `HotKeyFormat`) is left for Phase 4, when the recorder needs it.
+- `verify.sh` has a new check: `KakelCore` imports no AppKit, Cocoa or SwiftUI.
 
 ## Surprises
 

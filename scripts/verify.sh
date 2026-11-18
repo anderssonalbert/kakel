@@ -48,6 +48,14 @@ else
     pass "no forbidden APIs in Sources"
 fi
 
+# 2b. KakelCore stays pure: no AppKit, Cocoa or SwiftUI (CLAUDE.md, Layout).
+if HITS=$(grep -rnE '^import (AppKit|Cocoa|SwiftUI)' Sources/KakelCore); then
+    fail "KakelCore imports a UI framework:"
+    echo "$HITS" | sed 's/^/      /'
+else
+    pass "KakelCore has no AppKit, Cocoa or SwiftUI import"
+fi
+
 # 3. No log call interpolates a window title.
 TITLE_LEAK='(log|logger|Logger)[^"]*\.(trace|debug|info|notice|log|warning|error|critical|fault)\(.*\\\([^)]*([Tt]itle|kAXTitle)'
 if HITS=$(grep -rnE "$TITLE_LEAK" Sources); then

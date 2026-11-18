@@ -1,0 +1,108 @@
+import KakelCore
+import Testing
+
+/// Kakel refuses shortcuts that would break typing, other apps, or another Kakel action.
+struct ShortcutRulesTests {
+    private let cmd = KeyModifier.command
+    private let ctrl = KeyModifier.control
+    private let opt = KeyModifier.option
+    private let shift = KeyModifier.shift
+
+    private var defaults: [WindowAction: KeyCombo] {
+        Dictionary(uniqueKeysWithValues: WindowAction.allCases.compactMap { action in
+            action.defaultShortcut.map { (action, $0) }
+        })
+    }
+
+    @Test("Every default shortcut passes the key rules", arguments: WindowAction.allCases)
+    func defaultsAreValid(action: WindowAction) {
+        guard let combo = action.defaultShortcut else { return }
+        #expect(ShortcutRules.keyProblem(combo) == nil)
+    }
+
+    @Test("The default shortcuts have no duplicates")
+    func defaultsAreUnique() {
+        #expect(ShortcutRules.duplicates(in: defaults).isEmpty)
+    }
+
+    @Test("A shortcut another action uses is refused and names that action")
+    func duplicateIsFound() {
+        let leftHalfKeys = KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrl | opt)
+        let problem = ShortcutRules.problem(leftHalfKeys, for: .maximize, assigned: defaults)
+        #expect(problem == .usedBy(.leftHalf))
+        #expect(problem?.message == "Left Half already uses this shortcut.")
+    }
+
+    @Test("An action may keep its own shortcut")
+    func ownShortcutIsAllowed() {
+        let leftHalfKeys = KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrl | opt)
+        #expect(ShortcutRules.problem(leftHalfKeys, for: .leftHalf, assigned: defaults) == nil)
+    }
+
+    @Test("Duplicates are listed per shared shortcut")
+    func duplicatesAreGrouped() {
+        var assigned = defaults
+        assigned[.almostMaximize] = assigned[.maximize]
+        #expect(ShortcutRules.duplicates(in: assigned) == [[.maximize, .almostMaximize]])
+    }
+
+    @Test("Caps Lock and other extra bits do not hide a duplicate")
+    func extraBitsIgnored() {
+        let withCapsLock = KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrl | opt | 1024)
+        #expect(ShortcutRules.problem(withCapsLock, for: .maximize, assigned: defaults) == .usedBy(.leftHalf))
+    }
+
+    @Test("Option alone is refused", arguments: [KeyModifier.option, KeyModifier.shift, KeyModifier.option | KeyModifier.shift])
+    func optionOrShiftOnly(modifiers: UInt32) {
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.c, modifiers: modifiers)) == .optionOrShiftOnly)
+    }
+
+    @Test("A key without modifiers is refused")
+    func noModifier() {
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.k, modifiers: 0)) == .noModifier)
+    }
+
+    @Test("⌘C is refused because most apps use it")
+    func commandCIsReserved() {
+        let problem = ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.c, modifiers: cmd))
+        #expect(problem == .reserved("⌘C"))
+        #expect(problem?.message.hasPrefix("⌘C") == true)
+    }
+
+    @Test("A reserved key with more modifiers is allowed")
+    func reservedWithMoreModifiers() {
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.c, modifiers: cmd | shift)) == nil)
+    }
+
+    @Test("F5 alone is allowed")
+    func functionKeyAlone() {
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.f5, modifiers: 0)) == nil)
+    }
+
+    @Test("A modifier key on its own or an out-of-range key is refused")
+    func unsupportedKeys() {
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: 55, modifiers: cmd)) == .unsupportedKey)
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: 200, modifiers: cmd)) == .unsupportedKey)
+    }
+}
+
+/// The action list stays stable, because its raw values name the stored shortcuts.
+struct WindowActionTests {
+    @Test("There are 19 actions with stable names")
+    func stableNames() {
+        #expect(WindowAction.allCases.count == 19)
+        #expect(WindowAction.leftHalf.rawValue == "leftHalf")
+        #expect(WindowAction.previousDisplay.rawValue == "previousDisplay")
+        #expect(Set(WindowAction.allCases.map(\.rawValue)).count == 19)
+    }
+
+    @Test("Defaults match Rectangle's recommended set")
+    func defaults() {
+        let ctrlOpt = KeyModifier.control | KeyModifier.option
+        #expect(WindowAction.leftHalf.defaultShortcut == KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrlOpt))
+        #expect(WindowAction.restore.defaultShortcut == KeyCombo(keyCode: KeyCode.delete, modifiers: ctrlOpt))
+        #expect(WindowAction.nextDisplay.defaultShortcut
+            == KeyCombo(keyCode: KeyCode.rightArrow, modifiers: ctrlOpt | KeyModifier.command))
+        #expect(WindowAction.almostMaximize.defaultShortcut == nil)
+    }
+}

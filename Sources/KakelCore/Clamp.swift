@@ -1,0 +1,33 @@
+// Ported from Rectangle (MIT), Rectangle/WindowMover/BestEffortWindowMover.swift
+// (`WindowFrameBounds.constrained`) at commit 8ab33d0. See NOTICE.md.
+
+import CoreGraphics
+
+/// Moves a window back onto the screen when it could not shrink to the size
+/// Kakel asked for (DECISIONS D6). The size stays the same.
+public enum Clamp {
+    /// Both rects are in **Accessibility** coordinates (y down), as read back from
+    /// the window. Use the flipped `visibleFrame` for `screenFrame`.
+    ///
+    /// Rectangle's rule: a window past the right edge moves left, leaving one gap.
+    /// A window past the bottom edge moves up against it. A window past the top edge
+    /// moves down, leaving one gap.
+    public static func constrained(_ frame: CGRect, to screenFrame: CGRect, gap: CGFloat) -> CGRect {
+        guard !frame.isNull, !frame.isInfinite, !screenFrame.isNull, !screenFrame.isInfinite else {
+            return frame
+        }
+        var result = frame
+        if result.minX < screenFrame.minX {
+            result.origin.x = screenFrame.minX
+        } else if result.maxX > screenFrame.maxX {
+            result.origin.x = screenFrame.maxX - result.width - gap
+        }
+
+        if result.maxY > screenFrame.maxY {
+            result.origin.y = screenFrame.maxY - result.height
+        } else if result.minY < screenFrame.minY {
+            result.origin.y = screenFrame.minY + gap
+        }
+        return result
+    }
+}

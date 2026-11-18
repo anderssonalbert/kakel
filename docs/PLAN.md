@@ -124,7 +124,7 @@ Other:
 **Build:**
 - `AXWindow`: front window (D5), frame read, `setFrame` with size → position → size inside the enhanced-UI wrapper (D7), settable check, role check, messaging timeout (D22).
 - `ScreenProvider`: `NSScreen.screens` → `[ScreenInfo]`, `primaryMaxY`. Read on every action.
-- `ActionExecutor.run(action)`: window → screen → `LayoutEngine` → `Gaps` → flip → write → read back → clamp → `RestoreHistory`. Log one line per action (D25). Beep when there is no window.
+- `ActionExecutor.run(action)`: window → screen → `LayoutEngine` (applies gaps) → flip → write → read back → clamp → `RestoreHistory`. Log one line per action (D25). Beep when there is no window.
 - Menu: one item per action, grouped (halves, corners, thirds, maximize/center, restore, displays), then "Settings…" (disabled until Phase 4), then "Quit Kakel".
 
 **Acceptance (manual: The user clicks the menu items):**
