@@ -1,6 +1,8 @@
 # Kakel: implementation plan
 
-This plan is for a Claude Code agent. `docs/DECISIONS.md` gives the reasons for each choice (D1–D26, risks R1–R20). `CLAUDE.md` gives the hard rules.
+This plan is for a Claude Code agent. `docs/DECISIONS.md` gives the reasons for each choice (D1–D27, risks R1–R20). `CLAUDE.md` gives the hard rules.
+
+**Status (2026-11-18):** Phases A to 6 are done. Phase 7 is in progress: size cycling is built and tested; the author's day of use is next. Details and open items: `docs/FINDINGS.md`, "Current status".
 
 Rules for every phase:
 - Each phase ends with a working build, `make test` and `make verify` passing, the manual checks done, and one git commit (or more).
@@ -202,11 +204,14 @@ If the user has only one display, test the display part with an external display
 **Goal:** daily-use quality.
 
 **Build:**
-- Fix everything in `FINDINGS.md` that is marked open and in scope.
-- Final `make verify`, `/code-review high`.
+- Fix everything in `FINDINGS.md` that is marked open and in scope. (2026-11-18: none was left.)
+- Size cycling, as in the author's Rectangle (D14). Added at the author's request before the day of use. **Done, reviewed and tested (2026-11-18).**
+- README: list every Accessibility call Kakel makes, and why. **Done (2026-11-18).**
+- Final `make verify`, `/code-review high` over the whole project, after the day of use.
 - Update `FINDINGS.md` "Current status".
 
 **Acceptance:**
+- Size cycling works as in the author's Rectangle (manual). **Pass (2026-11-18).**
 - One day of normal use with no crash and no stuck hotkey (manual).
 - `make logs` after that day shows calculated = resulting for normal apps.
 - `FINDINGS.md` lists every manual check with a date and a result.
@@ -222,18 +227,18 @@ If the user has only one display, test the display part with an external display
 | 2 | Grant Accessibility. |
 | 3 | Click each menu action in 5 apps. |
 | 4 | Press each shortcut. Change, duplicate and reset a shortcut. Check that Settings opens in front. |
-| 5 | Display checks. Restore in 5 apps. |
+| 5 | Display checks. Restore in one app (the user seldom uses Restore). |
 | 6 | Look at each settings page. Gap and size checks. Logout and login. |
-| 7 | One day of use. |
+| 7 | Test size cycling. One day of use. |
 
 ## Open questions and where they are answered
 
 | Question | Phase |
 |---|---|
-| Can nono limit `open` to Kakel? (R19) | A, checked in 0 |
+| Can nono limit `open` to Kakel? (R19) | A (answered: no; the user launches Kakel) |
 | Where does SwiftPM look for the KeyboardShortcuts bundle? (R17) | 0 (answered: `.app` root only; Kakel ships without it) |
-| Does nono allow SwiftPM to reach GitHub? (R18) | 0 |
-| Does a menu click keep the other app in front? (R6) | 3 |
+| Does nono allow SwiftPM to reach GitHub? (R18) | 0 (answered: yes) |
+| Does a menu click keep the other app in front? (R6) | 3 (answered: yes) |
 | How close is a snapshot to the real settings window? (R20) | 4 (answered: blank; snapshots removed) |
-| Is the `AXUIElement` hash stable enough for Restore? (R12) | 5 |
-| Does launch at login work from `~/Applications`? (R14) | 6 |
+| Is the `AXUIElement` hash stable enough for Restore? (R12) | 5 (tested in one app only; fix if Restore fails) |
+| Does launch at login work from `~/Applications`? (R14) | 6 (registration works; logout/login still to test) |

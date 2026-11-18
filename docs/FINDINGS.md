@@ -4,14 +4,35 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 ## Current status (2026-11-18)
 
-**State**
+**Where we are**
 
-- Phases 0 to 6 are closed, except one Phase 6 check the user does later: logout/login with Launch at login on (R14). Phase 7: size cycling added and tested (D14); README lists every Accessibility call. Next: one day of normal use (the user), then the agent checks the log.
-- README Motivation: fine for now (the user). License: MIT, as Clip.
-- Later, after v1: see "After v1".
-- `make test` passes 152 tests. `make verify` passes 16 checks.
-- R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
-- `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
+- Kakel works and is in daily use on the author's Mac. Phases A to 6 are closed. Phase 7 (polish and final check) is in progress.
+- Phase 7 so far: size cycling added at the author's request (D14), reviewed and tested; the README lists every Accessibility call Kakel makes.
+- `make test` passes 152 tests. `make verify` passes 16 checks. The README build from a clean clone works.
+- The repo has a private GitHub remote (`origin`). The user pushes; the agent only commits. The history was checked for private data before the first push (2026-11-18).
+
+**Next**
+
+1. The user uses Kakel for one normal day. He notes any crash, stuck hotkey or misplaced window, with the time.
+2. The agent reads `make logs` for crashes, errors and `MISMATCH` on normal apps (a fixed-size or full-screen window gives `MISMATCH` by design).
+3. Final `make verify` and `/code-review high` over the whole project. Close Phase 7 and update this section.
+
+**Open items**
+
+- R14: logout and login with Launch at login on (the user, any time; registration already works).
+- Accepted for v1, no fix planned: R10 (stale `visibleFrame` right after a Dock change), R11 (shortcuts work during Mission Control), R12 (Restore tested in one app only; fix if the user sees it fail).
+- After v1: centering on Next/Previous Display, moving the pointer with the window, window snapshots if development needs them. See "After v1".
+- `/ultrareview`: optional, once the whole project is done (the user's choice).
+- The author's Mac: the unused `debugSnapshots` setting and `~/Library/Logs/Kakel/snapshots/` can be deleted.
+- Outside this repo: Clip has the dead-key bug fixed here (Phase 4 review, finding 2).
+
+**Decisions made along the way** (details in DECISIONS)
+
+- Default shortcuts are the author's Rectangle shortcuts; the key rules stay (D23).
+- Kakel ships without the KeyboardShortcuts resource bundle and has its own recorder (R17, D20).
+- No window snapshots (D27): The user sends screenshots.
+- Size cycling as in the author's Rectangle (D14). The display moves keep the window's spot (D11).
+- MIT license, as Clip.
 
 **How the agent works here**
 
@@ -49,8 +70,9 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 6 | Done, reviewed | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Pass, except logout/login (later) |
+| 7 | In progress: size cycling done and reviewed | `make test` 152/152, `make verify` 16/16 (2026-11-18) | Cycling: pass (2026-11-18). Day of use: open |
 
-Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
+Each phase's commits are in `git log`. Early ones: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
 ## Phase 0 code review (2026-11-18)
 

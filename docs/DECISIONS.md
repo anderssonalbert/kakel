@@ -244,7 +244,7 @@ kakel/
 | R11 | Shortcuts work while Mission Control is open and move a hidden window. | Verified in code (Rectangle issue #1739) | Accept for v1. |
 | R12 | The `AXUIElement` hash is not stable for some apps, so Restore fails. | Not tested in 5 apps (the user seldom uses Restore, 2026-11-18) | Fix only if the user sees Restore fail. Fallback: match by pid and last placed frame. |
 | R13 | The certificate expires (about one year). | External source; happened during Clip | Phase A checks the expiry date. Renewal needs one new Accessibility grant. |
-| R14 | `SMAppService` needs approval, or fails from `~/Applications`. | To test | Show `.requiresApproval` in Settings with a button to `SMAppService.openSystemSettingsLoginItems()`. Phase 6 logout/login check. |
+| R14 | `SMAppService` needs approval, or fails from `~/Applications`. | Registration works from `~/Applications` (Phase 6). Logout/login not yet tested | Show `.requiresApproval` in Settings with a button to `SMAppService.openSystemSettingsLoginItems()`. Phase 6 logout/login check. |
 | R15 | Swift 6 concurrency errors around AX and Carbon callbacks. | Low risk | `KakelApp` uses MainActor default isolation, as Clip and KeyboardShortcuts do. |
 | R16 | SwiftPM's build sandbox fails inside nono. | Verified in Clip | `SWIFT_FLAGS=--disable-sandbox`. |
 | R17 | KeyboardShortcuts' resource bundle is not found in the `.app`. The app stops when the Recorder appears. It can work by accident on the build Mac, because SwiftPM's accessor also looks in `.build`. | Confirmed (Phase 0): the accessor looks only in the `.app` root, which cannot be signed | D20: no bundle, own recorder, no `Shortcut.description`. Test: install, `swift package clean`, open Kakel and (Phase 4) Settings → Shortcuts. |
