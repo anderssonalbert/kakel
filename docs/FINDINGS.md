@@ -118,7 +118,7 @@ Displays, from the log (visible frames, Accessibility coordinates): the laptop a
 - [ ] Gap 10: Left Half leaves a 10 pt gap at the screen edges and 5 pt next to a Right Half window (agent checks the log).
 - [ ] Almost Maximize at 80 % gives a window 80 % of the screen size, centered (agent checks the log).
 - [ ] Launch at login on, log out, log in: Kakel is in the menu bar (R14).
-- [ ] The README builds the app from a clean clone (agent, inside the sandbox).
+- [x] The README builds the app from a clean clone (agent, inside the sandbox). **Pass (agent, 2026-11-18):** `git clone`, `local.mk` from `security find-identity`, then `make test` (137 pass), `make app` (signed), `make verify` (all pass). `make install` is the author's step.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
