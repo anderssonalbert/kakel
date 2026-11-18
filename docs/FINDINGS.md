@@ -6,10 +6,11 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phase 0: code done. `make test` passes (1 placeholder test). `make verify` passes 15 of 15.
+- Phases 0 and 1 are closed. Phase 2 code is done and reviewed; **its manual checks are open** (the user grants the permission). See "Manual test checklist", Phase 2.
+- `make test` passes 96 tests. `make verify` passes 16 checks.
+- Open from earlier reviews: Phase 0 finding 9 (typed log fields) is due in Phase 3.
+- Before the Phase 3 manual checks: The user quits Rectangle and other window managers (Phase A step 11).
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
-- **Phase 0 is closed (2026-11-18).** All automated and manual checks pass. Next: Phase 1, after the author's go. See "Manual test checklist", Phase 0.
-- `/code-review high` on Phase 0: 10 findings plus 1 extra. 10 are fixed. 1 waits for Phase 3. See "Phase 0 code review".
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
 **How the agent works here**
@@ -43,7 +44,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 | A | Done | Not applicable | Done, except step 11 (before Phase 3) |
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
-| 2 | Done | `make test` 96/96, `make verify` 16/16 (2026-11-18) | Open |
+| 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -117,6 +118,21 @@ Other results from Phase A:
 - `Clamp` differs from Rectangle in one case: a window larger than the screen keeps its top and left edges on the screen, so the title bar stays reachable (review finding 3).
 - `LayoutSettings` pulls values into the settings page's ranges: gap 0–30 pt, Almost Maximize 50–100 %.
 - `RestoreHistory` keeps at most 100 windows and drops the one saved first.
+
+## Phase 2 code review (2026-11-18)
+
+`/code-review high` on `9a14d02..26612cf`. All 8 findings are fixed.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | Polling stopped at the grant, so a removed permission went unnoticed until the menu opened. | `d2b1731`: checks every 5 s while trusted |
+| 2 | The `onChange` comment said it skips the launch state. It does not. | `d2b1731` |
+| 3 | An open menu kept the warning after the grant. | `c2c7b57`: the menu refreshes on each change |
+| 4 | `onChange` had no listener. | `c2c7b57` |
+| 5 | `start()` started the timer a second time. | `d2b1731` |
+| 6 | Two closures carried the same fact. | `c2c7b57`: one `permissionMissing` closure |
+| 7 | `autoenablesItems` was set on each rebuild, and `init` built a menu that was thrown away. | `c2c7b57` |
+| 8 | "Current status" was two phases stale. | this commit |
 
 ## Phase 1 code review (2026-11-18)
 
