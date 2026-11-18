@@ -99,6 +99,16 @@ struct ClampTests {
         #expect(Clamp.constrained(rect(100, 700, 400, 300), to: screen, gap: 10) == rect(100, 600, 400, 300))
     }
 
+    @Test("A window taller than the screen keeps its title bar below the menu bar")
+    func tooTall() {
+        #expect(Clamp.constrained(rect(100, 300, 400, 1000), to: screen, gap: 10) == rect(100, 25, 400, 1000))
+    }
+
+    @Test("A window wider than the screen keeps its left edge on the screen")
+    func tooWide() {
+        #expect(Clamp.constrained(rect(100, 100, 1600, 300), to: screen, gap: 10) == rect(0, 100, 1600, 300))
+    }
+
     @Test("A window above the top edge moves down and keeps one gap")
     func pastTop() {
         #expect(Clamp.constrained(rect(100, 0, 400, 300), to: screen, gap: 10) == rect(100, 35, 400, 300))

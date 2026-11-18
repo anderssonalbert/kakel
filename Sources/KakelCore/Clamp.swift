@@ -1,5 +1,6 @@
 // Ported from Rectangle (MIT), Rectangle/WindowMover/BestEffortWindowMover.swift
-// (`WindowFrameBounds.constrained`) at commit 8ab33d0. See NOTICE.md.
+// (`WindowFrameBounds.constrained`) at commit 8ab33d0. Change: a window larger than the
+// screen keeps its top and left edges on screen. See NOTICE.md.
 
 import CoreGraphics
 
@@ -12,6 +13,9 @@ public enum Clamp {
     /// Rectangle's rule: a window past the right edge moves left, leaving one gap.
     /// A window past the bottom edge moves up against it. A window past the top edge
     /// moves down, leaving one gap.
+    ///
+    /// A window larger than the screen keeps its top and left edges on the screen,
+    /// so its title bar can still be grabbed. It then hangs off the right or bottom.
     public static func constrained(_ frame: CGRect, to screenFrame: CGRect, gap: CGFloat) -> CGRect {
         guard !frame.isNull, !frame.isInfinite, !screenFrame.isNull, !screenFrame.isInfinite else {
             return frame
@@ -28,6 +32,9 @@ public enum Clamp {
         } else if result.minY < screenFrame.minY {
             result.origin.y = screenFrame.minY + gap
         }
+
+        result.origin.x = max(result.origin.x, screenFrame.minX)
+        result.origin.y = max(result.origin.y, screenFrame.minY)
         return result
     }
 }
