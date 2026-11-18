@@ -6,14 +6,21 @@ import CoreGraphics
 /// Where Restore puts a window (DECISIONS D13).
 ///
 /// The app keys it by the window's `AXUIElement`. Tests use any `Hashable`.
-/// History lives in memory only and is lost when Kakel quits.
+/// History lives in memory only and is lost when Kakel quits. It keeps at most
+/// `limit` windows and drops the window that was saved first, so closed windows
+/// do not pile up while Kakel runs for days.
 public struct RestoreHistory<Key: Hashable> {
     /// The frame to restore, per window.
     private var restoreFrames: [Key: CGRect] = [:]
     /// The frame Kakel last gave the window, per window.
     private var placedFrames: [Key: CGRect] = [:]
+    /// Keys in the order they were first saved, oldest first.
+    private var order: [Key] = []
+    public let limit: Int
 
-    public init() {}
+    public init(limit: Int = 100) {
+        self.limit = max(1, limit)
+    }
 
     /// Call before an action moves the window. Saves `currentFrame` as the restore
     /// frame when the window has none yet, or when it moved since Kakel last placed it.
@@ -22,8 +29,20 @@ public struct RestoreHistory<Key: Hashable> {
         if movedByOthers {
             placedFrames[key] = nil
         }
+        if restoreFrames[key] == nil {
+            order.append(key)
+            dropOldest()
+        }
         if restoreFrames[key] == nil || movedByOthers {
             restoreFrames[key] = currentFrame
+        }
+    }
+
+    private mutating func dropOldest() {
+        while order.count > limit {
+            let oldest = order.removeFirst()
+            restoreFrames[oldest] = nil
+            placedFrames[oldest] = nil
         }
     }
 
@@ -44,6 +63,7 @@ public struct RestoreHistory<Key: Hashable> {
     public mutating func forget(_ key: Key) {
         restoreFrames[key] = nil
         placedFrames[key] = nil
+        order.removeAll { $0 == key }
     }
 }
 

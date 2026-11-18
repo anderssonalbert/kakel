@@ -72,6 +72,27 @@ struct RestoreHistoryTests {
         #expect(history.restoreFrame(1) == nil)
     }
 
+    @Test("Beyond the limit, the window saved first is forgotten")
+    func limit() {
+        var history = RestoreHistory<Int>(limit: 2)
+        history.willApply(1, currentFrame: original)
+        history.willApply(2, currentFrame: leftHalf)
+        history.willApply(3, currentFrame: maximized)
+        #expect(history.restoreFrame(1) == nil)
+        #expect(history.restoreFrame(2) == leftHalf)
+        #expect(history.restoreFrame(3) == maximized)
+    }
+
+    @Test("Moving a window again does not count against the limit twice")
+    func repeatedWindowCountsOnce() {
+        var history = RestoreHistory<Int>(limit: 2)
+        history.willApply(1, currentFrame: original)
+        history.willApply(1, currentFrame: leftHalf)
+        history.willApply(2, currentFrame: maximized)
+        #expect(history.restoreFrame(1) == leftHalf)
+        #expect(history.restoreFrame(2) == maximized)
+    }
+
     /// A key that is not `Sendable`, like `AXUIElement` in the app.
     private final class WindowRef: Hashable {
         static func == (lhs: WindowRef, rhs: WindowRef) -> Bool { lhs === rhs }
