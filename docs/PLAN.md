@@ -175,7 +175,7 @@ If the user has only one display, test the display part with an external display
 - Restore, one quick check in one app (the user seldom uses Restore, 2026-11-18): Restore after Left Half then Maximize puts the window back where it was before Left Half. Restore on a window Kakel never moved: a beep, nothing moves.
 - The hand-moved case and the 5-app round (R12) are covered by unit tests only. Fix R12 if the user sees Restore fail.
 
-**Before Phase 6:** run `/ultrareview` on all work so far. Fix the findings, each in its own commit, with tests where the logic is in `KakelCore`.
+**Before Phase 6:** no `/ultrareview` (the user's choice, 2026-11-18). The user may run it once the whole project is done.
 
 ## Phase 6: settings pages, launch at login, README
 

@@ -8,7 +8,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 - Phases 0 to 4 are closed. Phase 5 code is done; its manual checks are open.
 - Later, after v1: see "After v1".
-- `make test` passes 130 tests. `make verify` passes 16 checks.
+- `make test` passes 133 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -46,7 +46,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 5 | Done | `make test` 130/130, `make verify` 16/16 (2026-11-18) | Open |
+| 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -158,6 +158,24 @@ The user wants these after the first stable version (2026-11-18):
 Only if development needs it: window snapshots (D27), removed in Phase 4.
 
 Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
+
+## Phase 5 code review (2026-11-18)
+
+`/code-review high` on `1de9f06..78cddae`. All 9 findings are fixed in one commit (the fixes share files).
+
+| # | Finding |
+|---|---|
+| 1 | Any size off by more than 1 pt caused both retries, so Terminal's grid rounding retried on every display move. Now: only a size limited by the old display. |
+| 2 | A window macOS shifted during the move was never written again. |
+| 3 | A Restore frame on no screen counted as a display move (`screenContaining` falls back to the first screen). |
+| 4 | The 25 ms wait blocked the main thread. Now a main-queue timer. |
+| 5 | A retry that timed out dropped the frame already read. |
+| 6 | Three copies of the 1 pt tolerance. Now `Tolerance.frame`. |
+| 7 | `isResizable` was read on every write. |
+| 8 | A test compared a constant with its own literal. |
+| 9 | `setFrame`'s comment did not mention the retry. |
+
+`/ultrareview` before Phase 6 is dropped (the user's choice). The user may run it once the whole project is done.
 
 ## Phase 4 code review (2026-11-18)
 

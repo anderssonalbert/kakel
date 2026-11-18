@@ -65,7 +65,7 @@ The agent may not run `log show`, `log stream` or `screencapture`. Do not run th
 - Put logic in `KakelCore` with tests **before** the app code that uses it.
 - Write acceptance tests as user outcomes ("Restore puts the window back where it was"), not as code facts ("restore() reads the store").
 - Run `make test` and `make verify` before each commit. Commit at the end of each phase, and after each fix.
-- After each phase, run `/code-review high`. Before Phase 6, run `/ultrareview`.
+- After each phase, run `/code-review high`. `/ultrareview` is optional, once the whole project is done (the author's choice).
 - Write manual test results, surprises and open questions in `docs/FINDINGS.md` right away.
 - Manual steps marked **(manual)** in the plan need the user. Ask the user and wait.
 - When something is unclear or conflicts with the docs: stop and ask.
