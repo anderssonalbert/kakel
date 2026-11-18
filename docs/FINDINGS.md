@@ -10,6 +10,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 - Phase 0 is **not closed**. Two items are open:
   1. **R17, blocked.** No signable place in the app satisfies KeyboardShortcuts' resource bundle lookup. The user decides the fix. See "Open questions".
   2. **Manual checks.** the user launches Kakel. See "Manual test checklist", Phase 0.
+- `/code-review high` on Phase 0: 10 findings plus 1 extra. 7 are fixed, each in its own commit. 3 wait for R17. 1 waits for Phase 3. See "Phase 0 code review".
 - `local.mk` holds a SHA-1 that matches no identity in the keychain. The agent built with the valid identity passed on the command line. The user fixes `local.mk`.
 
 **How the agent works here**
@@ -42,6 +43,26 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 |---|---|---|---|
 | A | Done | Not applicable | Done, except step 11 (before Phase 3) |
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | Open. R17 blocked. |
+
+Commits: Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`.
+
+## Phase 0 code review (2026-11-18)
+
+`/code-review high` on `b6c6d84..9ab7c2f`.
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | The launch check passes only through the `.build` fallback. The installed app crashes after `swift package clean`. | Waits for R17 |
+| 2 | The "resource bundle check" log line cannot tell the app's copy from the `.build` fallback. | Waits for R17 |
+| 3 | The forbidden-API pattern missed `event.post(tap:)`, most `CGS*` calls and sockets. | Fixed `baebb5f` |
+| 4 | Verify check 7 passes for `Contents/Resources`, where the accessor never looks. | Waits for R17 |
+| 5 | `make install` went on when Kakel still ran after 5 s. The comment said SIGTERM asks Kakel to quit. | Fixed `ffcddbe` |
+| 6 | FileLog: two Kakel copies overwrote each other's lines (no `O_APPEND`). | Fixed `bc9b453` |
+| 7 | FileLog kept writing to a deleted `kakel.log`. | Fixed `bc9b453` |
+| 8 | Verify passed the entitlement and library checks on an unsigned app or a missing binary. | Fixed `baebb5f` |
+| 9 | `Log.info` takes any string and marks it public, so a window title built before the call passes verify check 3. | Open, Phase 3: give `Log` typed parameters (action, bundle ID, frames) when `ActionExecutor` adds the first window log line. |
+| 10 | `make snapshots` never printed "no snapshots". | Fixed `ffcddbe` |
+| extra | `export-sessions.py` did not redact `cleanup.json` replacement text. | Fixed `4c738ba` |
 
 ## Manual test checklist
 
@@ -78,6 +99,7 @@ Other results from Phase A:
 ## Surprises
 
 - **SwiftPM inside the sandbox (R16).** `swift package resolve` without `--disable-sandbox` fails with `sandbox-exec: sandbox_apply: Operation not permitted`. With the flag it works.
+- **`pgrep` inside the sandbox** sees no other processes. The `make install` wait loop works only outside the sandbox, where the user runs it.
 - **`local.mk` fingerprint (2026-11-18).** The SHA-1 in `local.mk` is not in `security find-identity -v -p codesigning`. `codesign` says "no identity found". The keychain has one valid identity.
 
 ## Open questions ("to test")
