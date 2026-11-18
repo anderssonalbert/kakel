@@ -8,7 +8,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 - Phases 0 to 3 are closed. Phase 4 code is done; its manual checks are open. See "Manual test checklist", Phase 4.
 - Later, after v1: see "After v1".
-- `make test` passes 120 tests. `make verify` passes 16 checks.
+- `make test` passes 125 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -45,7 +45,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 4 | Done | `make test` 120/120, `make verify` 16/16 (2026-11-18) | Open |
+| 4 | Done, reviewed | `make test` 125/125, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -147,6 +147,22 @@ The user wants these after the first stable version (2026-11-18):
 - **Moving the pointer** with the window to the other display.
 
 Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
+
+## Phase 4 code review (2026-11-18)
+
+`/code-review high` on `aef99d7..30578da`. All 9 findings are fixed in one commit (the fixes share files).
+
+| # | Finding |
+|---|---|
+| 1 | Two owners of `KeyboardShortcuts.isEnabled`: closing the menu while recording turned the hotkeys back on. Now `HotkeyGate`. |
+| 2 | `KeyCharacter` passed the dead-key bit number, not the mask, so ´ and ¨ showed as "Key 24". Clip has the same bug. |
+| 3 | Recording listened for any window resigning key, and did not stop when Kakel stopped being active. |
+| 4 | Two snapshots in one second overwrote each other. |
+| 5 | Key-code constants lived in three places. |
+| 6 | The scroller setter walked the whole window on every SwiftUI update. |
+| 7 | The duplicate warning text and the modifier conversion were untested logic in the app. Now in `KakelCore` with tests. |
+| 8 | Each row read and decoded its shortcut twice per update. |
+| 9 | The split view controller cast to concrete hosting types to set `sizingOptions`. |
 
 ## Phase 4: design choices (2026-11-18)
 
