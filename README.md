@@ -11,9 +11,9 @@ Kakel works on macOS 26 or higher.
   * [Settings](#settings)
 * [Privacy and security](#privacy-and-security)
 * [FAQ](#faq)
-  * [Why does Kakel need Accessibility access?](#why-does-kakel-need-accessibility-access)
+  * [Why does Kakel need the Accessibility permission?](#why-does-kakel-need-the-accessibility-permission)
   * [A shortcut does nothing.](#a-shortcut-does-nothing)
-  * [Kakel asks for Accessibility access again after I rebuilt it.](#kakel-asks-for-accessibility-access-again-after-i-rebuilt-it)
+  * [Kakel asks for the Accessibility permission again after I rebuilt it.](#kakel-asks-for-the-accessibility-permission-again-after-i-rebuilt-it)
   * [A window does not move.](#a-window-does-not-move)
   * [Where is the log?](#where-is-the-log)
 * [Motivation](#motivation)
@@ -47,7 +47,7 @@ Kakel has no download. Build it from source with the Xcode command line tools an
    ```sh
    make install
    ```
-5. macOS asks for Accessibility access. Open System Settings → Privacy & Security → Accessibility and turn on Kakel. The menu shows a warning until you do.
+5. macOS asks for the Accessibility permission. Open System Settings → Privacy & Security → Accessibility and turn on Kakel. The menu shows a warning until you do.
 
 `make test` runs the unit tests. `make verify` checks the signature, entitlements, dependencies and source rules. `make logs` shows Kakel's log.
 
@@ -86,7 +86,7 @@ Choose _Settings…_ in the menu.
 
 ## Privacy and security
 
-Kakel uses one permission: Accessibility. It reads and sets the position and size of the front window, and nothing else. It does not monitor input, send key presses, or record the screen.
+Kakel needs only the Accessibility permission. It reads and sets the position and size of the front window, and nothing else. It does not monitor input, send key presses, or record the screen.
 
 Kakel has no network code. It uses public macOS APIs only. Its one package is [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), pinned to version 3.1.0.
 
@@ -96,9 +96,9 @@ Kakel is signed with your Apple Development certificate, with the hardened runti
 
 ## FAQ
 
-### Why does Kakel need Accessibility access?
+### Why does Kakel need the Accessibility permission?
 
-macOS lets an app move another app's windows only when it is in the Accessibility list. Without it, Kakel cannot move any window.
+macOS lets an app move another app's windows only when it has the Accessibility permission. Without it, Kakel cannot move any window.
 
 ### A shortcut does nothing.
 
@@ -106,7 +106,7 @@ macOS lets an app move another app's windows only when it is in the Accessibilit
 2. Check that another app does not use the same shortcut. Quit Rectangle and other window managers.
 3. Check the shortcut in Settings → Shortcuts.
 
-### Kakel asks for Accessibility access again after I rebuilt it.
+### Kakel asks for the Accessibility permission again after I rebuilt it.
 
 macOS ties the permission to the app's signature. Without `local.mk`, Kakel is signed ad hoc, and every build counts as a new app. Create `local.mk` as described in [Install](#install).
 

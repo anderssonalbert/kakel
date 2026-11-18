@@ -3,25 +3,21 @@
 import KakelCore
 import Observation
 
-/// Live state on the General page. Refreshed while the settings window is open.
+/// Launch at login as the General page shows it. `SettingsWindowController`
+/// refreshes it every 2 s while the window is visible, because macOS sends no
+/// notice when the user approves Kakel in Login Items. The Accessibility state comes
+/// from `AXPermission`, which polls on its own.
 @Observable
 final class SettingsStatus {
-    var trusted = false
-    var loginItem: LoginItemState = .off
-
-    @ObservationIgnored private let permission: AXPermission
-
-    init(permission: AXPermission) {
-        self.permission = permission
-    }
+    private(set) var loginItem: LoginItemState = .off
+    /// The last failed change. Cleared when the state changes.
+    var loginError: String?
 
     func refresh() {
-        permission.check()
-        trusted = permission.isTrusted
-        loginItem = LaunchAtLogin.state
-    }
-
-    func openAccessibilitySettings() {
-        permission.openSettings()
+        let state = LaunchAtLogin.state
+        // Assign only on a change, so the page does not redraw every 2 s.
+        guard state != loginItem else { return }
+        loginItem = state
+        loginError = nil
     }
 }

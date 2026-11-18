@@ -12,19 +12,23 @@ final class SettingsWindowController {
     private let window: NSWindow
     private let navigation = SettingsNavigation()
     private let recorder = ShortcutRecorder()
-    private let status: SettingsStatus
+    private let status = SettingsStatus()
+    /// Refreshes `status` every 2 s, only while the window is visible.
+    /// A timer, not `Task.sleep` (FINDINGS, "Surprises").
+    private var refreshTimer: Timer?
+    private var closeObserver: NSObjectProtocol?
 
     /// The detail side never gets narrower than this, so text does not wrap letter by letter.
     static let detailMinWidth: CGFloat = 540
     static let height: CGFloat = 640
     static let minHeight: CGFloat = 400
 
-    init(permission: AXPermission, layout: LayoutStore) {
-        status = SettingsStatus(permission: permission)
+    init(permission: AXPermission, layout: SettingsStore) {
         let sidebarWidth = Self.measureSidebarWidth()
         let sidebar = NSHostingController(rootView: SettingsSidebar(navigation: navigation))
         let detail = NSHostingController(rootView: SettingsDetail(navigation: navigation, recorder: recorder,
-                                                                  status: status, layout: layout))
+                                                                  status: status, permission: permission,
+                                                                  layout: layout))
         // The split view sets the sizes. The hosting controllers must not resize the window.
         sidebar.sizingOptions = []
         detail.sizingOptions = []
@@ -51,6 +55,11 @@ final class SettingsWindowController {
         navigation.onSelect = { [weak window] pane in
             window?.title = pane.title
         }
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stopRefreshing() }
+        }
     }
 
     /// Brings the window to the front, also when macOS refuses to activate Kakel.
@@ -59,10 +68,26 @@ final class SettingsWindowController {
     /// window could open behind the app you work in. `orderFrontRegardless` fixes
     /// that (verified in Clip).
     func show() {
-        status.refresh()
+        startRefreshing()
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+    }
+
+    private func startRefreshing() {
+        status.refresh()
+        guard refreshTimer == nil else { return }
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.status.refresh() }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        refreshTimer = timer
+    }
+
+    private func stopRefreshing() {
+        refreshTimer?.invalidate()
+        refreshTimer = nil
     }
 
     /// Renders the sidebar rows off screen and returns their natural width.

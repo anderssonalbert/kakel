@@ -4,13 +4,16 @@
 
 import AppKit
 import KakelCore
+import Observation
 
 /// The Accessibility permission (PLAN Phase 2, DECISIONS section 4).
 ///
 /// At launch Kakel checks the permission. If it is missing, macOS shows its prompt
 /// once, and Kakel checks again every 0.5 s until the user grants it. While trusted,
 /// Kakel checks every 5 s, so it also notices when the permission is removed.
-/// Opening the menu checks at once.
+/// Opening the menu checks at once. Observable, so the General page shows the
+/// state from this poll and needs no poll of its own.
+@Observable
 final class AXPermission {
     /// Deep link to Privacy & Security → Accessibility (verified in Rectangle).
     private static let settingsURL = URL(
@@ -21,7 +24,7 @@ final class AXPermission {
     private static let promptOption = "AXTrustedCheckOptionPrompt"
 
     private var tracker = TrustTracker()
-    private var timer: Timer?
+    @ObservationIgnored private var timer: Timer?
 
     /// Seconds between checks while Kakel waits for the permission.
     private static let untrustedInterval: TimeInterval = 0.5
@@ -30,7 +33,7 @@ final class AXPermission {
 
     /// Called on the main thread with the state at launch, from `start()`, and at
     /// each change after that. Set it before calling `start()`.
-    var onChange: ((Bool) -> Void)?
+    @ObservationIgnored var onChange: ((Bool) -> Void)?
 
     var isTrusted: Bool { tracker.isTrusted ?? false }
 

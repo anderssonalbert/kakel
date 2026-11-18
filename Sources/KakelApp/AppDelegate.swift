@@ -5,7 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusController: StatusItemController?
     private let permission = AXPermission()
     private let executor = ActionExecutor()
-    private let layout = LayoutStore()
+    private let layout = SettingsStore()
     private lazy var settingsWindow = SettingsWindowController(permission: permission, layout: layout)
     private var hotkeysBound = false
 

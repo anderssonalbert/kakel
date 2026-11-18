@@ -6,8 +6,7 @@ import SwiftUI
 /// Settings → General: launch at login and the Accessibility permission (PLAN Phase 6).
 struct GeneralPage: View {
     let status: SettingsStatus
-
-    @State private var loginError: String?
+    let permission: AXPermission
 
     var body: some View {
         Form {
@@ -26,7 +25,7 @@ struct GeneralPage: View {
                         Button("Open Login Items…") { LaunchAtLogin.openLoginItems() }
                     }
                 }
-                if let loginError {
+                if let loginError = status.loginError {
                     Text(loginError)
                         .font(.callout)
                         .foregroundStyle(.red)
@@ -36,13 +35,13 @@ struct GeneralPage: View {
             Section("Permissions") {
                 StatusRow(
                     title: "Accessibility",
-                    detail: status.trusted
+                    detail: permission.isTrusted
                         ? "Allowed. Kakel can move and resize windows."
                         : "Not allowed. Kakel cannot move windows until you allow it.",
-                    isOK: status.trusted
+                    isOK: permission.isTrusted
                 ) {
-                    if !status.trusted {
-                        Button("Open Accessibility Settings…") { status.openAccessibilitySettings() }
+                    if !permission.isTrusted {
+                        Button("Open Accessibility Settings…") { permission.openSettings() }
                     }
                 }
             }
@@ -54,8 +53,9 @@ struct GeneralPage: View {
         Binding(
             get: { status.loginItem.isRequested },
             set: { on in
-                loginError = LaunchAtLogin.set(on)
+                let error = LaunchAtLogin.set(on)
                 status.refresh()
+                status.loginError = error
             }
         )
     }
