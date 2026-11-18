@@ -31,11 +31,13 @@ app:
 run:
 	open $(APP)
 
-# pkill asks Kakel to quit. Wait up to 5 seconds for it to exit before
-# replacing the app.
+# pkill sends SIGTERM, which ends Kakel at once (applicationWillTerminate
+# does not run; Kakel saves nothing on quit). Wait up to 5 seconds for it to
+# exit. Stop if it still runs, so open does not just reactivate the old build.
 install: app
 	-pkill -x Kakel
-	@for i in $$(seq 1 50); do pgrep -x Kakel >/dev/null || break; sleep 0.1; done
+	@for i in $$(seq 1 50); do pgrep -x Kakel >/dev/null || exit 0; sleep 0.1; done; \
+		echo "Kakel is still running. Quit it, then run make install again." >&2; exit 1
 	mkdir -p $(INSTALL_DIR)
 	rm -rf $(INSTALL_DIR)/Kakel.app
 	ditto $(APP) $(INSTALL_DIR)/Kakel.app
@@ -50,7 +52,8 @@ logs:
 
 # Newest snapshots of Kakel's own windows (DECISIONS D27).
 snapshots:
-	@ls -t $(LOG_DIR)/snapshots/*.png 2>/dev/null | head -n 10 || echo "no snapshots"
+	@files=$$(ls -t $(LOG_DIR)/snapshots/*.png 2>/dev/null); \
+		if [ -n "$$files" ]; then echo "$$files" | head -n 10; else echo "no snapshots"; fi
 
 # Removes Kakel's Accessibility permission. Ask the user first: only the user can grant it again.
 reset-tcc:
