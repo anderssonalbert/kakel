@@ -140,7 +140,7 @@ def read_session(path, skip=None, replace=None):
             return
         keeping = True
         if uuid in replace:
-            prompt = replace[uuid]
+            prompt = redact(replace[uuid])
         turns.append([local_time(record.get("timestamp")), prompt, queued, "", uuid])
 
     for line in path.open(encoding="utf-8"):
