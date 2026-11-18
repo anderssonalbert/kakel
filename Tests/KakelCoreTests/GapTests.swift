@@ -67,6 +67,12 @@ struct GapTests {
         #expect(layout(.maximize, settings: gap10) == rect(10, 10, 1420, 856))
     }
 
+    @Test("A gap too large for the window is ignored, so the window stays on screen")
+    func gapTooLarge() {
+        let corner = rect(0, 438, 720, 438)
+        #expect(Gaps.apply(corner, sharedEdges: [.bottom, .right], gap: 250) == corner)
+    }
+
     @Test("Almost Maximize and Center ignore gaps", arguments: [WindowAction.almostMaximize, .center])
     func noGaps(action: WindowAction) {
         #expect(layout(action, settings: gap10) == layout(action, settings: .standard))

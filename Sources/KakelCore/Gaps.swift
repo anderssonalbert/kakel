@@ -8,8 +8,11 @@ public enum Gaps {
     /// Insets `rect` by `gap` on all sides, then gives back half a gap on each
     /// shared edge. Two neighbors then sit one gap apart, and the screen edges
     /// keep a full gap. Cocoa coordinates.
+    ///
+    /// A gap that would leave no room (twice the gap at least the rect's width or
+    /// height) is ignored, and the rect comes back unchanged.
     public static func apply(_ rect: CGRect, sharedEdges: Edges, gap: CGFloat) -> CGRect {
-        guard gap > 0 else { return rect }
+        guard gap > 0, gap.isFinite, gap * 2 < rect.width, gap * 2 < rect.height else { return rect }
         let halfGap = gap / 2
         var result = rect.insetBy(dx: gap, dy: gap)
 
