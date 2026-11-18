@@ -39,8 +39,9 @@ else
     fi
 fi
 
-# 2. No forbidden API in Sources.
-FORBIDDEN='URLSession|URLRequest|NWConnection|import Network|_AXUIElementGetWindow|CGSGetWindow|CGSMainConnection|SLS[A-Z]|dlopen|dlsym|CGEvent\.tapCreate|CGEventTapCreate|CGEvent\.post|CGEventPost|addGlobalMonitorForEvents|NSAppleScript|NSUserNotification|UNUserNotificationCenter|AppIntent|NSXPCConnection|onOpenURL|print\(|NSLog\('
+# 2. No forbidden API in Sources. `\.post\(tap:` catches the instance call
+# `event.post(tap:)`. `CGS[A-Z]` and `SLS[A-Z]` catch every private CGS or SLS call.
+FORBIDDEN='URLSession|URLRequest|NWConnection|import Network|socket\(|_AXUIElementGetWindow|CGS[A-Z]|SLS[A-Z]|dlopen|dlsym|CGEvent\.tapCreate|CGEventTap|CGEvent\.post|CGEventPost|\.post\(tap:|postToPid|addGlobalMonitorForEvents|NSAppleScript|NSUserNotification|UNUserNotificationCenter|AppIntent|NSXPCConnection|onOpenURL|print\(|NSLog\('
 if HITS=$(grep -rnE "$FORBIDDEN" Sources); then
     fail "forbidden API in Sources:"
     echo "$HITS" | sed 's/^/      /'
@@ -78,9 +79,14 @@ else
     pass "Info.plist declares no URL types or Services"
 fi
 
-# Checks below need the built app.
-if [[ ! -d "$APP" ]]; then
-    fail "$APP not found (run make app first)"
+# Checks below need the built, signed app.
+if [[ ! -d "$APP" || ! -f "$BINARY" ]]; then
+    fail "$APP or its binary not found (run make app first)"
+    echo "verify: FAILED"
+    exit 1
+fi
+if ! codesign --verify "$APP" 2>/dev/null; then
+    fail "$APP has no valid signature"
     echo "verify: FAILED"
     exit 1
 fi
