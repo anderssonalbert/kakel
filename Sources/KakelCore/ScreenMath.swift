@@ -26,6 +26,17 @@ public enum ScreenMath {
         return best ?? screens.first
     }
 
+    /// The screen holding most of `rect`, or `nil` when `rect` is on no screen.
+    /// Unlike `screenContaining`, there is no fallback to the first screen.
+    public static func screenOverlapping(_ rect: CGRect, in screens: [ScreenInfo]) -> ScreenInfo? {
+        if let full = screens.first(where: { $0.frame.contains(rect) }) {
+            return full
+        }
+        let best = screens.max { shareOf(rect, within: $0.frame) < shareOf(rect, within: $1.frame) }
+        guard let best, shareOf(rect, within: best.frame) > 0 else { return nil }
+        return best
+    }
+
     /// The share of `rect`'s area that lies inside `frame`, from 0 to 1.
     static func shareOf(_ rect: CGRect, within frame: CGRect) -> CGFloat {
         let area = rect.width * rect.height

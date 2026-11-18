@@ -56,51 +56,105 @@ final class ActionExecutor {
             history.willApply(window.element, currentFrame: current)
         }
 
-        // The display the window was meant for, for the clamp and the log (D6).
-        let targetScreen = ScreenMath.screenContaining(Coordinates.flip(target, primaryMaxY: primaryMaxY),
-                                                       in: screens) ?? screen
-        let visible = Coordinates.flip(targetScreen.visibleFrame, primaryMaxY: primaryMaxY)
-        let movedAcrossDisplays = targetScreen.frame != screen.frame
+        // The display the window was meant for, for the clamp and the log (D6). A frame on
+        // no screen (Restore can bring one back) counts as staying on the current display.
+        let landing = ScreenMath.screenOverlapping(Coordinates.flip(target, primaryMaxY: primaryMaxY), in: screens)
+        let targetScreen = landing ?? screen
+        let move = Move(action: action, window: window, current: current, target: target,
+                        visible: Coordinates.flip(targetScreen.visibleFrame, primaryMaxY: primaryMaxY),
+                        sourceScreen: targetScreen.frame != screen.frame ? screen : nil,
+                        resizable: window.isResizable, gap: settings.gapSize)
 
-        let outcome = window.withEnhancedUIOff { () -> (resulting: CGRect?, clamped: Bool, retries: Int) in
-            var failures = window.setFrame(target)
-            logFailures(failures, action: action, window: window)
-            if failures.contains(where: { $0.1 == .cannotComplete }) { return (nil, false, 0) }
-
-            // D6: macOS may limit the size to the old display during the move.
-            var resulting = window.frame
-            var retries = 0
-            let resizable = window.isResizable
-            for delay in CrossDisplayRetry.delays {
-                guard CrossDisplayRetry.needsRetry(target: target.size, resulting: resulting?.size,
-                                                   movedAcrossDisplays: movedAcrossDisplays,
-                                                   resizable: resizable) else { break }
-                // A short block on the main thread, once, and only after a display move.
-                // Not `Task.sleep` (see FINDINGS, "Surprises").
-                if delay > 0 { Thread.sleep(forTimeInterval: delay) }
-                failures = window.setFrame(target)
-                logFailures(failures, action: action, window: window)
-                retries += 1
-                if failures.contains(where: { $0.1 == .cannotComplete }) { return (nil, false, retries) }
-                resulting = window.frame
-            }
-            // Restore puts the window back exactly, also where it hung off the screen
-            // before (D13). Other actions move a window that could not shrink back on.
-            guard action != .restore, let resulting,
-                  let correction = Clamp.correction(for: resulting, on: visible, gap: settings.gapSize) else {
-                return (resulting, false, retries)
-            }
-            logFailures(window.move(to: correction.origin), action: action, window: window)
-            return (window.frame, true, retries)
+        switch window.withEnhancedUIOff({ write(move) }) {
+        case nil:
+            skip(action, appID, .appNotResponding)
+        case .timedOut:
+            finish(move, resulting: nil, retries: 0)
+        case .read(let frame):
+            settle(move, resulting: frame, retries: 0, delays: CrossDisplayRetry.delays[...])
         }
-        guard let outcome else { return skip(action, appID, .appNotResponding) }
+    }
 
-        if action != .restore, let resulting = outcome.resulting {
-            history.didApply(window.element, resultingFrame: resulting)
+    /// The outcome of one write.
+    private enum WriteResult {
+        /// The app stopped answering during the write.
+        case timedOut
+        /// The frame read back, `nil` when unreadable.
+        case read(CGRect?)
+    }
+
+    /// One action after its target is known.
+    private struct Move {
+        let action: WindowAction
+        let window: AXWindow
+        let current: CGRect
+        let target: CGRect
+        /// The target display's visible frame, in Accessibility coordinates.
+        let visible: CGRect
+        /// The display the window came from, or `nil` when it stays on one display.
+        let sourceScreen: ScreenInfo?
+        let resizable: Bool
+        let gap: CGFloat
+    }
+
+    /// Writes the target and reads the window back.
+    private func write(_ move: Move) -> WriteResult {
+        let failures = move.window.setFrame(move.target, resizable: move.resizable)
+        logFailures(failures, action: move.action, window: move.window)
+        if failures.contains(where: { $0.1 == .cannotComplete }) { return .timedOut }
+        return .read(move.window.frame)
+    }
+
+    /// D6: writes again while macOS has not given the window its frame on the new
+    /// display, at once and then after 25 ms. The wait runs on the main queue,
+    /// so Kakel does not block. A retry that times out keeps the last good result.
+    private func settle(_ move: Move, resulting: CGRect?, retries: Int, delays: ArraySlice<Double>) {
+        guard let delay = delays.first,
+              CrossDisplayRetry.needsRetry(target: move.target, resulting: resulting,
+                                           sourceScreen: move.sourceScreen, resizable: move.resizable) else {
+            return finish(move, resulting: resulting, retries: retries)
         }
-        Log.write(.action(ActionReport(action: action, bundleID: window.bundleID, visibleFrame: visible,
-                                       current: current, calculated: target, resulting: outcome.resulting,
-                                       clamped: outcome.clamped, retries: outcome.retries)))
+        let retry = { [weak self] in
+            guard let self else { return }
+            switch move.window.withEnhancedUIOff({ self.write(move) }) {
+            case .read(let frame):
+                self.settle(move, resulting: frame ?? resulting, retries: retries + 1, delays: delays.dropFirst())
+            case nil, .timedOut:
+                // The app stopped answering: keep the last frame Kakel read.
+                self.finish(move, resulting: resulting, retries: retries + 1)
+            }
+        }
+        if delay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                MainActor.assumeIsolated { retry() }
+            }
+        } else {
+            retry()
+        }
+    }
+
+    /// Clamp, history and the log line.
+    private func finish(_ move: Move, resulting: CGRect?, retries: Int) {
+        var final = resulting
+        var clamped = false
+        // Restore puts the window back exactly, also where it hung off the screen
+        // before (D13). Other actions move a window that could not shrink back on.
+        if move.action != .restore, let resulting,
+           let correction = Clamp.correction(for: resulting, on: move.visible, gap: move.gap) {
+            let moved = move.window.withEnhancedUIOff { () -> CGRect? in
+                self.logFailures(move.window.move(to: correction.origin), action: move.action, window: move.window)
+                return move.window.frame
+            }
+            final = moved.flatMap { $0 } ?? resulting
+            clamped = true
+        }
+        if move.action != .restore, let final {
+            history.didApply(move.window.element, resultingFrame: final)
+        }
+        Log.write(.action(ActionReport(action: move.action, bundleID: move.window.bundleID,
+                                       visibleFrame: move.visible, current: move.current,
+                                       calculated: move.target, resulting: final,
+                                       clamped: clamped, retries: retries)))
     }
 
     private func skip(_ action: WindowAction, _ bundleID: LogToken, _ reason: SkipReason) {

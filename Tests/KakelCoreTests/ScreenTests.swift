@@ -43,6 +43,12 @@ struct ScreenMathTests {
         #expect(ScreenMath.screenContaining(rect(0, 0, 10, 10), in: []) == nil)
     }
 
+    @Test("A frame on no screen belongs to no screen, so it is not a display move")
+    func overlappingNone() {
+        #expect(ScreenMath.screenOverlapping(rect(5000, 5000, 100, 100), in: [left, right]) == nil)
+        #expect(ScreenMath.screenOverlapping(rect(700, 100, 1000, 300), in: [left, right]) == right)
+    }
+
     @Test("Two screens: next and previous both give the other one")
     func twoScreens() {
         #expect(ScreenMath.next(after: left, in: [right, left]) == right)

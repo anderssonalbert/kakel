@@ -80,13 +80,13 @@ final class AXWindow {
         return settable.boolValue
     }
 
-    /// Writes size → position → size (D6). macOS limits a size to the display the
-    /// window is on, so the second size write fixes a move to another display.
-    /// A fixed-size window gets the position only. Stops after a call that times
-    /// out. Returns the calls that failed. Call it inside `withEnhancedUIOff`.
-    func setFrame(_ frame: CGRect) -> [(LogEvent.AXCall, AXError)] {
+    /// Writes size → position → size. macOS limits a size to the display the window
+    /// is on, so the size written after the move can grow past the old display. When
+    /// that is still not enough, `ActionExecutor` writes again (D6, `CrossDisplayRetry`).
+    /// A fixed-size window gets the position only. Stops after a call that times out.
+    /// Returns the calls that failed. Call it inside `withEnhancedUIOff`.
+    func setFrame(_ frame: CGRect, resizable: Bool) -> [(LogEvent.AXCall, AXError)] {
         var failures: [(LogEvent.AXCall, AXError)] = []
-        let resizable = isResizable
         let steps: [(LogEvent.AXCall, () -> AXError)] = [
             (.setSize, { self.setSize(frame.size) }),
             (.setPosition, { self.setPosition(frame.origin) }),
