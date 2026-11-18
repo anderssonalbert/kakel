@@ -9,16 +9,17 @@ public struct ActionReport: Sendable, Equatable {
     public static let tolerance: CGFloat = 1
 
     public var action: WindowAction
-    public var bundleID: String
+    public var bundleID: LogToken
     public var visibleFrame: CGRect
     public var current: CGRect
     public var calculated: CGRect
-    public var resulting: CGRect
+    /// The frame read back after the write. `nil` when the app did not answer.
+    public var resulting: CGRect?
     /// True when Kakel moved the window back onto the screen after the write.
     public var clamped: Bool
 
-    public init(action: WindowAction, bundleID: String, visibleFrame: CGRect, current: CGRect,
-                calculated: CGRect, resulting: CGRect, clamped: Bool) {
+    public init(action: WindowAction, bundleID: LogToken, visibleFrame: CGRect, current: CGRect,
+                calculated: CGRect, resulting: CGRect?, clamped: Bool) {
         self.action = action
         self.bundleID = bundleID
         self.visibleFrame = visibleFrame
@@ -29,8 +30,10 @@ public struct ActionReport: Sendable, Equatable {
     }
 
     /// True when every edge of `resulting` is within `tolerance` of `calculated`.
+    /// An unreadable result never matches.
     public var matches: Bool {
-        abs(resulting.minX - calculated.minX) <= Self.tolerance
+        guard let resulting else { return false }
+        return abs(resulting.minX - calculated.minX) <= Self.tolerance
             && abs(resulting.minY - calculated.minY) <= Self.tolerance
             && abs(resulting.maxX - calculated.maxX) <= Self.tolerance
             && abs(resulting.maxY - calculated.maxY) <= Self.tolerance

@@ -109,6 +109,17 @@ struct ClampTests {
         #expect(Clamp.constrained(rect(100, 100, 1600, 300), to: screen, gap: 10) == rect(0, 100, 1600, 300))
     }
 
+    @Test("A window half a point past the edge is left alone")
+    func withinTolerance() {
+        #expect(Clamp.correction(for: rect(100, 600.5, 400, 300), on: screen, gap: 0) == nil)
+        #expect(Clamp.correction(for: rect(100, 100, 400, 300), on: screen, gap: 10) == nil)
+    }
+
+    @Test("A window clearly past the edge gets a correction")
+    func beyondTolerance() {
+        #expect(Clamp.correction(for: rect(1200, 100, 400, 300), on: screen, gap: 10) == rect(1030, 100, 400, 300))
+    }
+
     @Test("A window above the top edge moves down and keeps one gap")
     func pastTop() {
         #expect(Clamp.constrained(rect(100, 0, 400, 300), to: screen, gap: 10) == rect(100, 35, 400, 300))

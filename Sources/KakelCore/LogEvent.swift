@@ -1,15 +1,16 @@
 import CoreGraphics
 
-/// Every line Kakel logs (DECISIONS D25). Typed fields only: the log cannot take
-/// free text, so a window title or other app content cannot reach it.
+/// Every line Kakel logs (DECISIONS D25). Typed fields only: actions, frames,
+/// states, error codes and `LogToken`s. The log cannot take free text, so a window
+/// title or other app content cannot reach it.
 public enum LogEvent: Sendable, Equatable {
-    case launch(bundleID: String, version: String, build: String)
+    case launch(bundleID: LogToken, version: LogToken, build: LogToken)
     case quit
     case trust(Bool)
     case action(ActionReport)
-    case skipped(WindowAction, bundleID: String?, reason: SkipReason)
+    case skipped(WindowAction, bundleID: LogToken, reason: SkipReason)
     /// An Accessibility call failed. `code` is the raw `AXError` value.
-    case axError(WindowAction, bundleID: String, call: AXCall, code: Int32)
+    case axError(WindowAction, bundleID: LogToken, call: AXCall, code: Int32)
 
     /// The Accessibility calls whose errors Kakel logs.
     public enum AXCall: String, Sendable {
@@ -45,12 +46,12 @@ public enum LogEvent: Sendable, Equatable {
             line += " visible \(Self.format(report.visibleFrame))"
             line += " current \(Self.format(report.current))"
             line += " calculated \(Self.format(report.calculated))"
-            line += " resulting \(Self.format(report.resulting))"
+            line += " resulting \(report.resulting.map(Self.format) ?? "unreadable")"
             line += report.matches ? " match" : " MISMATCH"
             if report.clamped { line += " clamped" }
             return line
         case let .skipped(action, bundleID, reason):
-            return "\(action.rawValue) app \(bundleID ?? "none") skipped: \(reason.rawValue)"
+            return "\(action.rawValue) app \(bundleID) skipped: \(reason.rawValue)"
         case let .axError(action, bundleID, call, code):
             return "\(action.rawValue) app \(bundleID) \(call.rawValue) failed: AXError \(code)"
         }

@@ -37,4 +37,16 @@ public enum Clamp {
         result.origin.y = max(result.origin.y, screenFrame.minY)
         return result
     }
+
+    /// How far a window may stick out before Kakel clamps it. Apps round their
+    /// frames, so half a point past the edge is not worth a second write.
+    public static let tolerance: CGFloat = 1
+
+    /// The clamped frame, or `nil` when the window is already on the screen
+    /// within `tolerance`.
+    public static func correction(for frame: CGRect, on screenFrame: CGRect, gap: CGFloat) -> CGRect? {
+        let constrained = constrained(frame, to: screenFrame, gap: gap)
+        let moved = abs(constrained.minX - frame.minX) > tolerance || abs(constrained.minY - frame.minY) > tolerance
+        return moved ? constrained : nil
+    }
 }

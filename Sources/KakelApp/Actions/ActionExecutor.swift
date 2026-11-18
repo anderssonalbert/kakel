@@ -1,5 +1,5 @@
 // Simplified port of Rectangle (MIT), Rectangle/Managers/WindowManager.swift
-// (plan, calculate, write, best-effort clamp, record history) at commit 8ab33d0.
+// (plan, calculate, write, best-effort clamp, record history, restore) at commit 8ab33d0.
 // See NOTICE.md.
 
 import AppKit
@@ -17,66 +17,76 @@ final class ActionExecutor {
     /// `app` is the app that was in front when the menu opened (R6), or the
     /// front app for a hotkey.
     func run(_ action: WindowAction, in app: NSRunningApplication?) {
-        guard let app else { return skip(action, nil, .noFrontApp) }
+        guard let app else { return skip(action, .unknown, .noFrontApp) }
+        let appID = LogToken(app.bundleIdentifier)
         guard app.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
-            return skip(action, app.bundleIdentifier, .kakelInFront)
+            return skip(action, appID, .kakelInFront)
         }
 
         let window: AXWindow
         switch AXWindow.front(of: app) {
         case .window(let found): window = found
-        case .noWindow: return skip(action, app.bundleIdentifier, .noWindow)
-        case .sheet: return skip(action, app.bundleIdentifier, .sheet)
+        case .noWindow: return skip(action, appID, .noWindow)
+        case .sheet: return skip(action, appID, .sheet)
+        case .notResponding: return skip(action, appID, .appNotResponding)
         }
-        guard let current = window.frame else { return skip(action, window.bundleID, .noFrame) }
+        guard let current = window.frame else { return skip(action, appID, .noFrame) }
 
         let screens = ScreenProvider.screens()
         let primaryMaxY = ScreenProvider.primaryMaxY
         let settings = settings()
         guard let screen = ScreenMath.screenContaining(Coordinates.flip(current, primaryMaxY: primaryMaxY),
                                                        in: screens) else {
-            return skip(action, window.bundleID, .noFrame)
+            return skip(action, appID, .noScreen)
         }
 
         let target: CGRect
         if action == .restore {
             guard let saved = history.restoreFrame(window.element) else {
-                return skip(action, window.bundleID, .noRestoreFrame)
+                return skip(action, appID, .noRestoreFrame)
             }
             target = saved
         } else {
             guard let calculated = LayoutEngine.calculate(
                 action: action, windowFrame: Coordinates.flip(current, primaryMaxY: primaryMaxY),
                 screen: screen, allScreens: screens, settings: settings) else {
-                return skip(action, window.bundleID, .noOtherDisplay)
+                return skip(action, appID, .noOtherDisplay)
             }
             target = Coordinates.flip(calculated, primaryMaxY: primaryMaxY)
             history.willApply(window.element, currentFrame: current)
         }
 
-        logFailures(window.setFrame(target), action: action, window: window)
-        var resulting = window.frame ?? target
-
-        // Clamp to the display the window was meant for (D6).
+        // The display the window was meant for, for the clamp and the log (D6).
         let targetScreen = ScreenMath.screenContaining(Coordinates.flip(target, primaryMaxY: primaryMaxY),
                                                        in: screens) ?? screen
         let visible = Coordinates.flip(targetScreen.visibleFrame, primaryMaxY: primaryMaxY)
-        let constrained = Clamp.constrained(resulting, to: visible, gap: settings.gapSize)
-        let clamped = constrained != resulting
-        if clamped {
-            logFailures(window.move(to: constrained.origin), action: action, window: window)
-            resulting = window.frame ?? constrained
-        }
 
-        if action != .restore {
+        let outcome = window.withEnhancedUIOff { () -> (resulting: CGRect?, clamped: Bool) in
+            let failures = window.setFrame(target)
+            logFailures(failures, action: action, window: window)
+            if failures.contains(where: { $0.1 == .cannotComplete }) { return (nil, false) }
+
+            let resulting = window.frame
+            // Restore puts the window back exactly, also where it hung off the screen
+            // before (D13). Other actions move a window that could not shrink back on.
+            guard action != .restore, let resulting,
+                  let correction = Clamp.correction(for: resulting, on: visible, gap: settings.gapSize) else {
+                return (resulting, false)
+            }
+            logFailures(window.move(to: correction.origin), action: action, window: window)
+            return (window.frame, true)
+        }
+        guard let outcome else { return skip(action, appID, .appNotResponding) }
+
+        if action != .restore, let resulting = outcome.resulting {
             history.didApply(window.element, resultingFrame: resulting)
         }
         Log.write(.action(ActionReport(action: action, bundleID: window.bundleID, visibleFrame: visible,
-                                       current: current, calculated: target, resulting: resulting,
-                                       clamped: clamped)))
+                                       current: current, calculated: target, resulting: outcome.resulting,
+                                       clamped: outcome.clamped)))
     }
 
-    private func skip(_ action: WindowAction, _ bundleID: String?, _ reason: SkipReason) {
+    private func skip(_ action: WindowAction, _ bundleID: LogToken, _ reason: SkipReason) {
         Log.write(.skipped(action, bundleID: bundleID, reason: reason))
         NSSound.beep()
     }

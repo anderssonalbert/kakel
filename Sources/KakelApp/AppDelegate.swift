@@ -1,4 +1,5 @@
 import AppKit
+import KakelCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusController: StatusItemController?
@@ -7,9 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let info = Bundle.main.infoDictionary
-        Log.write(.launch(bundleID: Log.subsystem,
-                          version: info?["CFBundleShortVersionString"] as? String ?? "?",
-                          build: info?["CFBundleVersion"] as? String ?? "?"))
+        Log.write(.launch(bundleID: LogToken(Log.subsystem),
+                          version: LogToken(info?["CFBundleShortVersionString"] as? String),
+                          build: LogToken(info?["CFBundleVersion"] as? String)))
+        AXWindow.configureTimeout()
 
         let status = StatusItemController()
         status.onMenuWillOpen = { [weak self] in self?.permission.check() }

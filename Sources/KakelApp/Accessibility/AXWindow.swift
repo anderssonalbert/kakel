@@ -9,23 +9,34 @@ import KakelCore
 
 /// The front window of an app, through the public Accessibility API (DECISIONS D4–D7, D22).
 /// All frames are in Accessibility coordinates (y down).
+///
+/// A hung app makes each call wait for the timeout. Kakel stops at the first call
+/// that times out (`kAXErrorCannotComplete`), so one action waits about 1 s, not
+/// once per call.
 final class AXWindow {
     /// The longest one Accessibility call may block on a hung app (D22).
     private static let messagingTimeout: Float = 1.0
     private static let enhancedUserInterface = "AXEnhancedUserInterface"
+
+    /// Sets the timeout for every Accessibility call Kakel makes. A timeout set on
+    /// the system-wide element applies to all elements (AXUIElement.h). Call once at launch.
+    static func configureTimeout() {
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), messagingTimeout)
+    }
 
     /// The result of looking for the front window.
     enum Lookup {
         case window(AXWindow)
         case noWindow
         case sheet
+        case notResponding
     }
 
     let element: AXUIElement
-    let bundleID: String
+    let bundleID: LogToken
     private let appElement: AXUIElement
 
-    private init(element: AXUIElement, appElement: AXUIElement, bundleID: String) {
+    private init(element: AXUIElement, appElement: AXUIElement, bundleID: LogToken) {
         self.element = element
         self.appElement = appElement
         self.bundleID = bundleID
@@ -36,20 +47,21 @@ final class AXWindow {
     static func front(of app: NSRunningApplication) -> Lookup {
         let pid = app.processIdentifier
         let appElement = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(appElement, messagingTimeout)
 
-        let candidate = element(appElement, kAXFocusedWindowAttribute)
-            ?? elements(appElement, kAXWindowsAttribute)?.first
+        let focused = copy(appElement, kAXFocusedWindowAttribute)
+        if focused.error == .cannotComplete { return .notResponding }
+        let candidate = asElement(focused.value)
+            ?? (copy(appElement, kAXWindowsAttribute).value as? [AXUIElement])?.first
             ?? systemWideFocusedWindow(pid: pid)
         guard let candidate else { return .noWindow }
 
-        let role = string(candidate, kAXRoleAttribute)
-        if role == kAXSheetRole { return .sheet }
-        guard role == kAXWindowRole else { return .noWindow }
+        let role = copy(candidate, kAXRoleAttribute)
+        if role.error == .cannotComplete { return .notResponding }
+        if role.value as? String == kAXSheetRole { return .sheet }
+        guard role.value as? String == kAXWindowRole else { return .noWindow }
 
-        AXUIElementSetMessagingTimeout(candidate, messagingTimeout)
         return .window(AXWindow(element: candidate, appElement: appElement,
-                                bundleID: app.bundleIdentifier ?? "unknown"))
+                                bundleID: LogToken(app.bundleIdentifier)))
     }
 
     /// The window's frame, or `nil` when the app does not answer.
@@ -70,37 +82,45 @@ final class AXWindow {
 
     /// Writes size → position → size (D6). macOS limits a size to the display the
     /// window is on, so the second size write fixes a move to another display.
-    /// A fixed-size window gets the position only. Returns the calls that failed.
+    /// A fixed-size window gets the position only. Stops after a call that times
+    /// out. Returns the calls that failed. Call it inside `withEnhancedUIOff`.
     func setFrame(_ frame: CGRect) -> [(LogEvent.AXCall, AXError)] {
+        var failures: [(LogEvent.AXCall, AXError)] = []
         let resizable = isResizable
-        return withEnhancedUIOff {
-            var failures: [(LogEvent.AXCall, AXError)] = []
-            if resizable { record(.setSize, setSize(frame.size), into: &failures) }
-            record(.setPosition, setPosition(frame.origin), into: &failures)
-            if resizable { record(.setSize, setSize(frame.size), into: &failures) }
-            return failures
+        let steps: [(LogEvent.AXCall, () -> AXError)] = [
+            (.setSize, { self.setSize(frame.size) }),
+            (.setPosition, { self.setPosition(frame.origin) }),
+            (.setSize, { self.setSize(frame.size) }),
+        ]
+        for (call, step) in steps where resizable || call == .setPosition {
+            let error = step()
+            if error != .success { failures.append((call, error)) }
+            if error == .cannotComplete { break }
         }
+        return failures
     }
 
     /// Moves the window without resizing it, for the clamp after a write.
+    /// Call it inside `withEnhancedUIOff`.
     func move(to origin: CGPoint) -> [(LogEvent.AXCall, AXError)] {
-        withEnhancedUIOff {
-            var failures: [(LogEvent.AXCall, AXError)] = []
-            record(.setPosition, setPosition(origin), into: &failures)
-            return failures
-        }
+        let error = setPosition(origin)
+        return error == .success ? [] : [(.setPosition, error)]
     }
 
     // MARK: Enhanced UI (D7)
 
-    private func withEnhancedUIOff<T>(_ body: () -> T) -> T {
-        let wasOn = (Self.copy(appElement, Self.enhancedUserInterface) as? Bool) == true
+    /// Turns Enhanced UI off around `body`: the writes, the read-back and the
+    /// clamp, so it toggles once per action. `nil` when the app does not answer.
+    func withEnhancedUIOff<T>(_ body: () -> T) -> T? {
+        let state = Self.copy(appElement, Self.enhancedUserInterface)
+        if state.error == .cannotComplete { return nil }
+        let wasOn = (state.value as? Bool) == true
         if wasOn {
             AXUIElementSetAttributeValue(appElement, Self.enhancedUserInterface as CFString, kCFBooleanFalse)
         }
         let result = body()
         let assistive = NSWorkspace.shared.isVoiceOverEnabled || NSWorkspace.shared.isSwitchControlEnabled
-        if wasOn, EnhancedUIPolicy.restoresAfterMove(bundleID: bundleID, assistiveTechnologyOn: assistive) {
+        if wasOn, EnhancedUIPolicy.restoresAfterMove(bundleID: bundleID.value, assistiveTechnologyOn: assistive) {
             AXUIElementSetAttributeValue(appElement, Self.enhancedUserInterface as CFString, kCFBooleanTrue)
         }
         return result
@@ -120,35 +140,22 @@ final class AXWindow {
         return AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, value)
     }
 
-    private func record(_ call: LogEvent.AXCall, _ error: AXError,
-                        into failures: inout [(LogEvent.AXCall, AXError)]) {
-        if error != .success { failures.append((call, error)) }
-    }
-
     // MARK: Reads
 
-    private static func copy(_ element: AXUIElement, _ attribute: String) -> AnyObject? {
+    private static func copy(_ element: AXUIElement, _ attribute: String) -> (value: AnyObject?, error: AXError) {
         var value: AnyObject?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
-        return value
+        let error = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        return (error == .success ? value : nil, error)
     }
 
-    private static func element(_ element: AXUIElement, _ attribute: String) -> AXUIElement? {
-        guard let value = copy(element, attribute), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    private static func asElement(_ value: AnyObject?) -> AXUIElement? {
+        guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         return (value as! AXUIElement)
-    }
-
-    private static func elements(_ element: AXUIElement, _ attribute: String) -> [AXUIElement]? {
-        copy(element, attribute) as? [AXUIElement]
-    }
-
-    private static func string(_ element: AXUIElement, _ attribute: String) -> String? {
-        copy(element, attribute) as? String
     }
 
     /// Checks the value's type before reading it, as Rectangle's `AXValue.toValue` does.
     private static func value<T>(_ element: AXUIElement, _ attribute: String, type: AXValueType) -> T? {
-        guard let raw = copy(element, attribute), CFGetTypeID(raw) == AXValueGetTypeID() else { return nil }
+        guard let raw = copy(element, attribute).value, CFGetTypeID(raw) == AXValueGetTypeID() else { return nil }
         let axValue = raw as! AXValue
         guard AXValueGetType(axValue) == type else { return nil }
         let pointer = UnsafeMutablePointer<T>.allocate(capacity: 1)
@@ -159,11 +166,10 @@ final class AXWindow {
     /// The system-wide focused element's window, if that window belongs to `pid`.
     private static func systemWideFocusedWindow(pid: pid_t) -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(systemWide, messagingTimeout)
-        guard let focused = element(systemWide, kAXFocusedUIElementAttribute) else { return nil }
-        let window = string(focused, kAXRoleAttribute) == kAXWindowRole
+        guard let focused = asElement(copy(systemWide, kAXFocusedUIElementAttribute).value) else { return nil }
+        let window = copy(focused, kAXRoleAttribute).value as? String == kAXWindowRole
             ? focused
-            : element(focused, kAXWindowAttribute)
+            : asElement(copy(focused, kAXWindowAttribute).value)
         guard let window else { return nil }
         var windowPID: pid_t = 0
         guard AXUIElementGetPid(window, &windowPID) == .success, windowPID == pid else { return nil }

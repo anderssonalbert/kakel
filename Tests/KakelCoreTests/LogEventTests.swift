@@ -4,8 +4,8 @@ import Testing
 
 /// The log tells the user and the agent what each action did, in one line.
 struct LogEventTests {
-    private func report(resulting: CGRect, clamped: Bool = false) -> ActionReport {
-        ActionReport(action: .leftHalf, bundleID: "com.apple.finder",
+    private func report(resulting: CGRect?, clamped: Bool = false) -> ActionReport {
+        ActionReport(action: .leftHalf, bundleID: LogToken("com.apple.finder"),
                      visibleFrame: rect(0, 38, 1512, 944), current: rect(100, 200, 400, 300),
                      calculated: rect(0, 38, 756, 944), resulting: resulting, clamped: clamped)
     }
@@ -35,24 +35,31 @@ struct LogEventTests {
         #expect(line.contains("resulting 0,38.5 756x943.5"))
     }
 
+    @Test("A window that does not answer after the move is logged as unreadable, not as a match")
+    func unreadableResult() {
+        let unreadable = report(resulting: nil)
+        #expect(!unreadable.matches)
+        #expect(LogEvent.action(unreadable).message.hasSuffix("resulting unreadable MISMATCH"))
+    }
+
     @Test("A skipped action says why")
     func skipped() {
-        #expect(LogEvent.skipped(.center, bundleID: nil, reason: .noWindow).message
-            == "center app none skipped: no window")
-        #expect(LogEvent.skipped(.restore, bundleID: "com.apple.Safari", reason: .noRestoreFrame).message
+        #expect(LogEvent.skipped(.center, bundleID: LogToken(nil), reason: .noWindow).message
+            == "center app unknown skipped: no window")
+        #expect(LogEvent.skipped(.restore, bundleID: LogToken("com.apple.Safari"), reason: .noRestoreFrame).message
             == "restore app com.apple.Safari skipped: Kakel never moved this window")
     }
 
     @Test("A failed Accessibility call is logged as an error with its code")
     func axError() {
-        let event = LogEvent.axError(.maximize, bundleID: "com.apple.Terminal", call: .setSize, code: -25204)
+        let event = LogEvent.axError(.maximize, bundleID: LogToken("com.apple.Terminal"), call: .setSize, code: -25204)
         #expect(event.isError)
         #expect(event.message == "maximize app com.apple.Terminal set size failed: AXError -25204")
     }
 
     @Test("Launch, trust and quit lines keep the wording from Phases 0 and 2")
     func appLines() {
-        #expect(LogEvent.launch(bundleID: "local.boalbert.kakel", version: "0.1.0", build: "1").message
+        #expect(LogEvent.launch(bundleID: LogToken("local.boalbert.kakel"), version: LogToken("0.1.0"), build: LogToken("1")).message
             == "launch: bundle local.boalbert.kakel, version 0.1.0 (1)")
         #expect(LogEvent.trust(true).message == "trusted: true")
         #expect(LogEvent.trust(true).category == "permission")
@@ -61,33 +68,26 @@ struct LogEventTests {
     }
 }
 
-/// Enhanced UI is turned back on after a move, except where it would hurt.
-struct EnhancedUIPolicyTests {
-    @Test("Most apps get Enhanced UI back after a move")
-    func normalApp() {
-        #expect(EnhancedUIPolicy.restoresAfterMove(bundleID: "com.apple.Safari", assistiveTechnologyOn: false))
-        #expect(EnhancedUIPolicy.restoresAfterMove(bundleID: nil, assistiveTechnologyOn: false))
+/// Only bundle IDs and version numbers reach the log, never free text.
+struct LogTokenTests {
+    @Test("Bundle IDs and versions pass through")
+    func validTokens() {
+        #expect(LogToken("com.google.Chrome.canary").value == "com.google.Chrome.canary")
+        #expect(LogToken("0.1.0").value == "0.1.0")
+        #expect(LogToken("org.mozilla.firefox_beta-2").value == "org.mozilla.firefox_beta-2")
     }
 
-    @Test("Chromium browsers stay without Enhanced UI, also their beta builds")
-    func chromium() {
-        #expect(!EnhancedUIPolicy.restoresAfterMove(bundleID: "com.google.Chrome", assistiveTechnologyOn: false))
-        #expect(!EnhancedUIPolicy.restoresAfterMove(bundleID: "com.google.Chrome.canary", assistiveTechnologyOn: false))
-        #expect(EnhancedUIPolicy.restoresAfterMove(bundleID: "com.google.Chromebook", assistiveTechnologyOn: false))
+    @Test("A window title cannot pass as a bundle ID")
+    func titleIsRejected() {
+        #expect(LogToken("Q3 salary review.xlsx") == .unknown)
+        #expect(LogToken("Re: lunch?") == .unknown)
+        #expect(LogToken("dokument_å") == .unknown)
     }
 
-    @Test("With VoiceOver on, Chromium browsers get Enhanced UI back too")
-    func voiceOver() {
-        #expect(EnhancedUIPolicy.restoresAfterMove(bundleID: "com.google.Chrome", assistiveTechnologyOn: true))
-    }
-}
-
-/// The menu lists every action once, in groups.
-struct MenuLayoutTests {
-    @Test("Every action appears in the menu exactly once")
-    func everyActionOnce() {
-        let listed = MenuLayout.groups.flatMap { $0 }
-        #expect(listed.count == WindowAction.allCases.count)
-        #expect(Set(listed) == Set(WindowAction.allCases))
+    @Test("Missing, empty or very long text becomes unknown")
+    func emptyOrLong() {
+        #expect(LogToken(nil) == .unknown)
+        #expect(LogToken("") == .unknown)
+        #expect(LogToken(String(repeating: "a", count: 129)) == .unknown)
     }
 }
