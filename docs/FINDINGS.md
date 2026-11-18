@@ -47,7 +47,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 6 | Done | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Open |
+| 6 | Done, reviewed | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -166,6 +166,23 @@ The user wants these after the first stable version (2026-11-18):
 Only if development needs it: window snapshots (D27), removed in Phase 4.
 
 Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
+
+## Phase 6 code review (2026-11-18)
+
+`/code-review high` on `684e265..bf0a47c`. All 10 findings are fixed in one commit (the fixes share files).
+
+| # | Finding |
+|---|---|
+| 1 | The 2 s refresh kept running after the settings window closed. |
+| 2 | Layout changes were logged only when editing ended, which the macOS stepper and the keyboard may never report. |
+| 3 | A layout line was written without a change. |
+| 4 | A second poll of the Accessibility state on top of `AXPermission`'s. |
+| 5 | A login-item error stayed after the problem was gone. |
+| 6 | The General page redrew every 2 s without a change. |
+| 7 | Default values were written three times. |
+| 8 | Each setting wrote both `UserDefaults` keys. |
+| 9 | The README used three terms for the Accessibility permission. |
+| 10 | The store's name differed from PLAN and DECISIONS. |
 
 ## Phase 5 code review (2026-11-18)
 
