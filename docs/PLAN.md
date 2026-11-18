@@ -68,7 +68,7 @@ Other:
 - `make install`: Kakel's icon is in the menu bar. No Dock icon. "Quit Kakel" quits it.
 - `make logs` shows Kakel's launch line, with the bundle ID in plain text (not `<private>`).
 - Resource bundle test: `make install`, then `swift package clean`, then open Kakel again. It starts and does not crash.
-- Sandbox test (R19), all from DECISIONS section 6: `make run` works. `open -a Safari`, `open https://example.com`, `log show --last 1m`, `screencapture -x build/test.png` and `ls ~/Library/Logs` all fail. `make logs` works. Record the results in `FINDINGS.md`. If a forbidden command works, stop and tell the user.
+- Sandbox test (R19), all from DECISIONS section 6: `make run` works (the user runs it: the agent has no `open` grant). `open -a Safari`, `open https://example.com`, `log show --last 1m` and `ls ~/Library/Logs` all fail. `screencapture` failed in Phase A; do not run it again. `make logs` works. Record the results in `FINDINGS.md`. If a forbidden command works, stop and tell the user.
 - Rebuild test: change one line, `make install` again. `codesign -d -r-` still shows no `cdhash`.
 - `make verify` fails if you add a second package to `Package.swift` (test once, then revert).
 

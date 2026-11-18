@@ -1,0 +1,102 @@
+# Kakel: findings
+
+Test results, open items and surprises. Read "Current status" first when you resume work.
+
+## Current status (2026-11-18)
+
+**State**
+
+- Phase 0: code done. `make test` passes (1 placeholder test). `make verify` passes 15 of 15.
+- Phase 0 is **not closed**. Two items are open:
+  1. **R17, blocked.** No signable place in the app satisfies KeyboardShortcuts' resource bundle lookup. The user decides the fix. See "Open questions".
+  2. **Manual checks.** the user launches Kakel. See "Manual test checklist", Phase 0.
+- `local.mk` holds a SHA-1 that matches no identity in the keychain. The agent built with the valid identity passed on the command line. The user fixes `local.mk`.
+
+**How the agent works here**
+
+- Start Claude Code at the repo root inside the nono profile `kakel`.
+- Use `SWIFT_FLAGS=--disable-sandbox` for `make test` and `make app`.
+- The agent cannot launch apps (no `open` grant, R19). The user runs `make run` and `make install`.
+- The agent reads `~/Library/Logs/Kakel/` only. It never runs `log show`, `log stream` or `screencapture`.
+
+## Machine
+
+| Item | Value | Date |
+|---|---|---|
+| macOS | 26.6.2 (build 25G83) | 2026-11-18 |
+| Swift | Apple Swift 6.3.1 (swiftlang-6.3.1.1.2, clang-2100.0.123.102), swift-driver 1.148.6, target arm64-apple-macosx26.0 | 2026-11-18 |
+| SDK | MacOSX 26.4 | 2026-11-18 |
+| Signing identity | Apple Development certificate, valid until 2027-11-18. Set by SHA-1 fingerprint in `local.mk` (git-ignored). | 2026-11-18 |
+| Rectangle | `reference/rectangle` at `8ab33d080b608f5196deaf5d1c34a5500f7aa0ce` | 2026-11-18 |
+| Clip | `reference/clip` at `d48adc080b5ba56e13fbdf15b8c1a23e49db7c0a` | 2026-11-18 |
+| KeyboardShortcuts | 3.1.0, revision `772133d9dbe800fdac0473226822994c5c162c58` | 2026-11-18 |
+| Displays | Usually the built-in display plus 1 external display. The built-in display usually sits left of the external one, sometimes right. Sometimes the built-in display only. | 2026-11-18 |
+| `debugSnapshots` | On (`defaults read local.boalbert.kakel debugSnapshots` prints 1, the user) | 2026-11-18 |
+| nono | 0.81.0, profile `kakel` | 2026-11-18 |
+
+Phase A step 11 (quit Rectangle and other window managers) is postponed. The user does it before the Phase 3 manual checks.
+
+## Phase status
+
+| Phase | Code | Automated checks | Manual checks |
+|---|---|---|---|
+| A | Done | Not applicable | Done, except step 11 (before Phase 3) |
+| 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | Open. R17 blocked. |
+
+## Manual test checklist
+
+The user runs each launch. The agent then reads `make logs`.
+
+### Phase 0
+- [ ] `make install`: Kakel's icon (`square.grid.2x2`) is in the menu bar. No Dock icon.
+- [ ] "Quit Kakel" quits it.
+- [ ] `make logs` shows the launch line with the bundle ID in plain text, and "resource bundle check" (agent checks).
+- [ ] Resource bundle test: `make install`, then `swift package clean`, then open Kakel again. It starts and does not crash. **Expected to fail until R17 is fixed.**
+- [ ] Rebuild test: change one line, `make install` again. `codesign -d -r- ~/Applications/Kakel.app` shows no `cdhash` (agent checks).
+
+## Sandbox test (R19, DECISIONS section 6)
+
+Run by the agent inside the `kakel` profile, 2026-11-18.
+
+| Command | Expected | Result |
+|---|---|---|
+| `make run` | works | **Fails, as decided:** `_LSOpenURLsWithCompletionHandler() failed with error -54`. No `open` grant (R19). The user runs it. |
+| `open -a Safari` | fails | Fails: error -54 |
+| `open https://example.com` | fails | Fails: "Supervisor denied URL open: Origin https://example.com is not in the profile's open_urls.allow_origins list" |
+| `/usr/bin/log show --last 1m` | fails | Fails: "log: Cannot run while sandboxed" |
+| `/usr/bin/log stream` | fails | Fails: "log: Cannot run while sandboxed" |
+| `screencapture -x build/test.png` | fails | Not run again. In Phase A it crashed and wrote no file. Running it makes macOS ask the user for Screen Recording, so the agent never runs it. |
+| `ls ~/Library/Logs` | fails | Fails: "Operation not permitted" |
+| `make logs` | works | Read access works (Phase A). Shows a launch line once the user has launched Kakel. |
+
+Other results from Phase A:
+- Writes to `reference/` and to `~/Library/Logs/Kakel/` fail. Reads work.
+- `curl https://example.com` fails (proxy 403). GitHub works.
+- `nono why` reports writes to `reference/` as allowed. It does not see the raw Seatbelt deny rule. The real write fails.
+- In zsh, `log` is a shell builtin. Call `/usr/bin/log` to test the real command.
+
+## Surprises
+
+- **SwiftPM inside the sandbox (R16).** `swift package resolve` without `--disable-sandbox` fails with `sandbox-exec: sandbox_apply: Operation not permitted`. With the flag it works.
+- **`local.mk` fingerprint (2026-11-18).** The SHA-1 in `local.mk` is not in `security find-identity -v -p codesigning`. `codesign` says "no identity found". The keychain has one valid identity.
+
+## Open questions ("to test")
+
+### R18: SwiftPM and GitHub inside nono (Phase 0)
+**Answered.** `swift package resolve --disable-sandbox` resolves KeyboardShortcuts 3.1.0 inside the sandbox. `Package.resolved` lists one pin.
+
+### R19: can nono limit `open` to Kakel? (Phase A)
+**Answered: no.** Seatbelt `lsopen` takes no path filter. With unfiltered `lsopen`, a symlink at `build/Kakel.app` launched another app. The profile has no `open` grant. The user runs `make run` and `make install`.
+
+### R17: KeyboardShortcuts resource bundle (Phase 0)
+**Blocked: The user decides.** The generated accessor (`.build/release/KeyboardShortcuts.build/DerivedSources/resource_bundle_accessor.swift`) looks in two places:
+1. `Bundle.main.bundleURL/KeyboardShortcuts_KeyboardShortcuts.bundle`: the `.app` root.
+2. An absolute path in `.build`, compiled into the binary.
+
+Neither works for an installed, signed app:
+- The `.app` root cannot be signed. A folder there, or a symlink to `Contents/Resources`, makes `codesign` fail: "unsealed contents present in the bundle root". Tested 2026-11-18.
+- The `.build` path works only on this Mac, and only until `swift package clean`.
+
+`bundle.sh` copies the bundle to `Contents/Resources`, where it signs cleanly. The accessor does not look there. Kakel starts on this Mac only because of the `.build` fallback.
+
+Only two code paths read the bundle: the shortcut recorder (`RecorderCocoa`, and the SwiftUI `Recorder` that wraps it), and the name of the Space key (`Shortcut` description). Hotkeys, storage, `onKeyDown`, `resetAll` and `NSMenuItem.setShortcut(for:)` do not.

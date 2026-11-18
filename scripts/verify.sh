@@ -1,0 +1,148 @@
+#!/bin/bash
+# Security checks for Kakel (DECISIONS section 5). Exits non-zero if any check fails.
+# Usage: BUNDLE_ID=local.boalbert.kakel scripts/verify.sh
+# This script does not build. Run `make app` first.
+set -uo pipefail
+
+cd "$(dirname "$0")/.."
+
+: "${BUNDLE_ID:?Set BUNDLE_ID (see Makefile)}"
+
+APP="build/Kakel.app"
+BINARY="$APP/Contents/MacOS/Kakel"
+RESOURCE_BUNDLE="$APP/Contents/Resources/KeyboardShortcuts_KeyboardShortcuts.bundle"
+FAILED=0
+
+pass() { echo "PASS  $1"; }
+fail() { echo "FAIL  $1"; FAILED=1; }
+
+# 1. One dependency: KeyboardShortcuts, exact 3.1.0.
+PACKAGES=$(grep -c '\.package(' Package.swift)
+if [[ "$PACKAGES" -ne 1 ]]; then
+    fail "Package.swift declares $PACKAGES packages, expected 1"
+elif ! grep -qE '\.package\(url: "https://github.com/sindresorhus/KeyboardShortcuts(\.git)?", exact: "3\.1\.0"\)' Package.swift; then
+    fail "the package is not KeyboardShortcuts with exact: \"3.1.0\""
+else
+    pass "one package: KeyboardShortcuts, exact 3.1.0"
+fi
+
+if [[ ! -f Package.resolved ]]; then
+    fail "Package.resolved is missing"
+else
+    PINS=$(plutil -extract pins raw Package.resolved 2>/dev/null)
+    PIN_ID=$(plutil -extract pins.0.identity raw Package.resolved 2>/dev/null)
+    PIN_VERSION=$(plutil -extract pins.0.state.version raw Package.resolved 2>/dev/null)
+    if [[ "$PINS" == "1" && "$PIN_ID" == "keyboardshortcuts" && "$PIN_VERSION" == "3.1.0" ]]; then
+        pass "Package.resolved lists only keyboardshortcuts 3.1.0"
+    else
+        fail "Package.resolved: $PINS pins, first is '$PIN_ID' '$PIN_VERSION'"
+    fi
+fi
+
+# 2. No forbidden API in Sources.
+FORBIDDEN='URLSession|URLRequest|NWConnection|import Network|_AXUIElementGetWindow|CGSGetWindow|CGSMainConnection|SLS[A-Z]|dlopen|dlsym|CGEvent\.tapCreate|CGEventTapCreate|CGEvent\.post|CGEventPost|addGlobalMonitorForEvents|NSAppleScript|NSUserNotification|UNUserNotificationCenter|AppIntent|NSXPCConnection|onOpenURL|print\(|NSLog\('
+if HITS=$(grep -rnE "$FORBIDDEN" Sources); then
+    fail "forbidden API in Sources:"
+    echo "$HITS" | sed 's/^/      /'
+else
+    pass "no forbidden APIs in Sources"
+fi
+
+# 3. No log call interpolates a window title.
+TITLE_LEAK='(log|logger|Logger)[^"]*\.(trace|debug|info|notice|log|warning|error|critical|fault)\(.*\\\([^)]*([Tt]itle|kAXTitle)'
+if HITS=$(grep -rnE "$TITLE_LEAK" Sources); then
+    fail "a log call may log a window title:"
+    echo "$HITS" | sed 's/^/      /'
+else
+    pass "no log call interpolates a title"
+fi
+
+# 4. Info.plist: bundle ID, agent app, no URL types or Services.
+PLIST_ID=$(plutil -extract CFBundleIdentifier raw Resources/Info.plist)
+if [[ "$PLIST_ID" == "$BUNDLE_ID" ]]; then
+    pass "Info.plist bundle ID is $BUNDLE_ID"
+else
+    fail "Info.plist bundle ID '$PLIST_ID' differs from BUNDLE_ID '$BUNDLE_ID'"
+fi
+
+if [[ "$(plutil -extract LSUIElement raw Resources/Info.plist 2>/dev/null)" == "true" ]]; then
+    pass "Info.plist has LSUIElement = true"
+else
+    fail "Info.plist lacks LSUIElement = true"
+fi
+
+if plutil -extract CFBundleURLTypes raw Resources/Info.plist >/dev/null 2>&1 \
+    || plutil -extract NSServices raw Resources/Info.plist >/dev/null 2>&1; then
+    fail "Info.plist declares URL types or Services"
+else
+    pass "Info.plist declares no URL types or Services"
+fi
+
+# Checks below need the built app.
+if [[ ! -d "$APP" ]]; then
+    fail "$APP not found (run make app first)"
+    echo "verify: FAILED"
+    exit 1
+fi
+
+# 5. Signature: no entitlements, hardened runtime, Team ID, DR without cdhash.
+ENTITLEMENTS=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)
+if [[ -z "$ENTITLEMENTS" ]]; then
+    pass "entitlements are empty"
+else
+    fail "the app has entitlements: $ENTITLEMENTS"
+fi
+
+SIG_INFO=$(codesign -dv "$APP" 2>&1)
+if grep -qE 'flags=0x[0-9a-f]+\([^)]*runtime' <<<"$SIG_INFO"; then
+    pass "hardened runtime is on"
+else
+    fail "hardened runtime flag missing"
+fi
+
+TEAM=$(sed -n 's/^TeamIdentifier=//p' <<<"$SIG_INFO")
+if [[ -n "$TEAM" && "$TEAM" != "not set" ]]; then
+    pass "TeamIdentifier is set"
+else
+    fail "TeamIdentifier is not set (ad-hoc signature? check local.mk)"
+fi
+
+DR=$(codesign -d -r- "$APP" 2>&1)
+if grep -q 'anchor apple generic' <<<"$DR"; then
+    pass "designated requirement has 'anchor apple generic'"
+else
+    fail "designated requirement lacks 'anchor apple generic'"
+fi
+if grep -q 'cdhash' <<<"$DR"; then
+    fail "designated requirement contains cdhash"
+else
+    pass "designated requirement has no cdhash"
+fi
+
+# 6. Linked libraries: system only.
+BAD_LIBS=$(otool -L "$BINARY" | tail -n +2 | awk '{print $1}' \
+    | grep -vE '^(/System/Library/|/usr/lib/)')
+if [[ -z "$BAD_LIBS" ]]; then
+    pass "linked libraries are system only"
+else
+    fail "non-system libraries linked: $BAD_LIBS"
+fi
+
+# 7. Resource bundle inside the app, and a strict signature check.
+if [[ -f "$RESOURCE_BUNDLE/en.lproj/Localizable.strings" ]]; then
+    pass "KeyboardShortcuts resource bundle is inside the app"
+else
+    fail "KeyboardShortcuts resource bundle missing: $RESOURCE_BUNDLE"
+fi
+
+if codesign --verify --strict "$APP" 2>/dev/null; then
+    pass "codesign --verify --strict passes"
+else
+    fail "codesign --verify --strict fails"
+fi
+
+if [[ $FAILED -ne 0 ]]; then
+    echo "verify: FAILED"
+    exit 1
+fi
+echo "verify: all checks passed"

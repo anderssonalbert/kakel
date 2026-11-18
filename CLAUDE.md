@@ -52,10 +52,12 @@ The signing identity (SHA-1 fingerprint) is in `local.mk`, which git ignores. Wi
 ## What the agent may run
 
 The user sets up the nono sandbox (PLAN Phase A). Every grant is limited to Kakel. The agent may:
-- launch **only** Kakel (`make run` or `make install`). Never open other apps, files or URLs.
+- build, test and sign: `make test`, `make app`, `make verify`.
 - read **only** `~/Library/Logs/Kakel/`: Kakel's log file and Kakel's snapshots of its own windows. Use the Read tool to view a snapshot.
 
-The agent may not run `log show`, `log stream` or `screencapture`. These read the whole system log or the whole screen. The agent may not grant permissions, change System Settings, or press hotkeys. The user presses the hotkeys. The agent then reads `make logs` and checks "calculated" against "resulting" frames.
+The agent cannot launch apps. nono cannot limit `open` to Kakel, so the sandbox has no `open` grant (R19, `docs/FINDINGS.md`). The user runs `make run` and `make install`. Ask the user and wait.
+
+The agent may not run `log show`, `log stream` or `screencapture`. Do not run them even as a negative test: `screencapture` makes macOS ask the user for Screen Recording. These read the whole system log or the whole screen. The agent may not grant permissions, change System Settings, or press hotkeys. The user presses the hotkeys. The agent then reads `make logs` and checks "calculated" against "resulting" frames.
 
 ## Conventions
 

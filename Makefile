@@ -1,0 +1,61 @@
+# Signing identity: set it in local.mk (git-ignored), for example
+#   SIGN_IDENTITY = <SHA-1 fingerprint from: security find-identity -v -p codesigning>
+# Without local.mk, Kakel is signed ad-hoc ("-"): it runs, but it loses the
+# Accessibility permission after every rebuild.
+-include local.mk
+SIGN_IDENTITY ?= -
+BUNDLE_ID ?= local.boalbert.kakel
+
+# Extra flags for swift build/test. Inside another sandbox (for example the
+# agent's nono sandbox) use SWIFT_FLAGS=--disable-sandbox. This only turns off
+# SwiftPM's build-time sandbox. It does not change the app's sandbox.
+SWIFT_FLAGS ?=
+
+APP := build/Kakel.app
+INSTALL_DIR := $(HOME)/Applications
+LOG_DIR := $(HOME)/Library/Logs/Kakel
+
+export SIGN_IDENTITY BUNDLE_ID SWIFT_FLAGS
+
+.PHONY: build test app run install verify logs snapshots reset-tcc sessions
+
+build:
+	swift build $(SWIFT_FLAGS)
+
+test:
+	swift test $(SWIFT_FLAGS)
+
+app:
+	scripts/bundle.sh
+
+run:
+	open $(APP)
+
+# pkill asks Kakel to quit. Wait up to 5 seconds for it to exit before
+# replacing the app.
+install: app
+	-pkill -x Kakel
+	@for i in $$(seq 1 50); do pgrep -x Kakel >/dev/null || break; sleep 0.1; done
+	mkdir -p $(INSTALL_DIR)
+	rm -rf $(INSTALL_DIR)/Kakel.app
+	ditto $(APP) $(INSTALL_DIR)/Kakel.app
+	open $(INSTALL_DIR)/Kakel.app
+
+verify:
+	scripts/verify.sh
+
+# Kakel's own log (DECISIONS D25). The agent reads this, not the system log.
+logs:
+	tail -n 200 $(LOG_DIR)/kakel.log
+
+# Newest snapshots of Kakel's own windows (DECISIONS D27).
+snapshots:
+	@ls -t $(LOG_DIR)/snapshots/*.png 2>/dev/null | head -n 10 || echo "no snapshots"
+
+# Removes Kakel's Accessibility permission. Ask the user first: only the user can grant it again.
+reset-tcc:
+	tccutil reset Accessibility $(BUNDLE_ID)
+
+# Export Claude Code sessions for this repo to docs/sessions/ (one Markdown file each).
+sessions:
+	python3 scripts/export-sessions.py

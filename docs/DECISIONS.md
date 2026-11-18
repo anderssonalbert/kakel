@@ -74,7 +74,7 @@ Rectangle's keyboard path: hotkey → `ShortcutManager.execute` → `WindowManag
 | D23 | Shortcut rules | `KakelCore.ShortcutRules`: no duplicates across Kakel's actions; require ⌘ or ⌃, except F-keys; no reserved ⌘ shortcuts. Plug it into each `Recorder` with `.shortcutValidation`. | KeyboardShortcuts checks the system and the app menu, but not duplicates inside the app (verified in code). The key rules come from Clip's `HotKeyRules` (verified in Clip). `Shortcut.carbonKeyCode` and `carbonModifiers` are public, so the rule stays pure (verified in code). |
 | D24 | Install path | `~/Applications/Kakel.app` (`make install`). | Same as Clip. Permissions follow the signature, not the path. |
 | D25 | Logging | `os.Logger`, subsystem `local.boalbert.kakel`, values marked `privacy: .public`. The same lines also go to `~/Library/Logs/Kakel/kakel.log` (`FileLog`, about 30 lines: append, roll over to `kakel.1.log` at 1 MB). Log action, bundle ID, current, calculated and resulting frames, and trust state at launch. Never log window titles. | The file gives the agent Kakel's log and nothing else. `log show` reads the whole system log, and a predicate only filters its output. `os.Logger` stays for the user and Console.app. Window titles can hold document names and mail subjects. |
-| D26 | Agent environment | The agent runs in the nono sandbox. Every grant is limited to Kakel: `open` for `Kakel.app` only, and read access to `~/Library/Logs/Kakel/` only. No `log show`, `log stream` or `screencapture`. The user sets this up with the nono skill (Plan Phase A). | Clip's agent could not launch the app or read logs, so every check was manual (verified in Clip). Unrestricted `open`, `log show` or `screencapture` would let the agent open any app, read every app's log or see the whole screen. The user does not want that. |
+| D26 | Agent environment | The agent runs in the nono sandbox. Every grant is limited to Kakel: read access to `~/Library/Logs/Kakel/` only. No `open`: nono cannot limit it to Kakel (R19), so the user launches Kakel. No `log show`, `log stream` or `screencapture`. The user sets this up with the nono skill (Plan Phase A). | Clip's agent could not launch the app or read logs, so every check was manual (verified in Clip). Unrestricted `open`, `log show` or `screencapture` would let the agent open any app, read every app's log or see the whole screen. The user does not want that. |
 | D27 | Window snapshots | When the setting `debugSnapshots` is on, Kakel writes a PNG of its settings window to `~/Library/Logs/Kakel/snapshots/` each time a page is shown. It draws its own view (`NSView.bitmapImageRepForCachingDisplay` + `cacheDisplay`). Off by default. The user turns it on with `defaults write local.boalbert.kakel debugSnapshots -bool true`. | Gives the agent screenshots of Kakel's own windows only. Needs no Screen Recording permission. It cannot show the menu bar menu or other apps' windows. Window moves are checked in the log instead. |
 
 ## 3. Action set and math (verified in code)
@@ -248,10 +248,13 @@ kakel/
 | R16 | SwiftPM's build sandbox fails inside nono. | Verified in Clip | `SWIFT_FLAGS=--disable-sandbox`. |
 | R17 | KeyboardShortcuts' resource bundle is not found in the `.app`. The app stops when the Recorder appears. It can work by accident on the build Mac, because SwiftPM's accessor also looks in `.build`. | To test (Phase 0) | Read `.build/release/KeyboardShortcuts.build/DerivedSources/resource_bundle_accessor.swift` to see where it looks. Copy the bundle there. Test: install, run `swift package clean`, open Settings → Shortcuts. If no signable location works: stop and ask the user. |
 | R18 | SwiftPM must download KeyboardShortcuts, and nono may block the network. | To test (Phase 0) | The user runs `swift package resolve` once outside the sandbox (manual), or allows GitHub in nono. |
-| R19 | nono cannot limit `open` to one app. | To test (Phase A) | Fallback in section 6. |
+| R19 | nono cannot limit `open` to one app. | Confirmed (Phase A, nono 0.81.0): Seatbelt `lsopen` takes no path filter, and a symlink at `build/Kakel.app` launched another app | Fallback in section 6: no `open` grant. The user runs `make run` and `make install`. |
 | R20 | A snapshot drawn by `cacheDisplay` can differ from the real window. Sidebar blur (vibrancy) and materials may not render. | To test (Phase 4) | Use snapshots for layout and text. The user checks colors and blur by eye. |
 
 ## 10. Change log
+
+**2026-11-18, Phase 0**
+- R19 confirmed: the agent has no `open` grant. The user launches Kakel (D26, section 6 fallback).
 
 **2026-11-18, agent access limited to Kakel**
 - No `log show`, `log stream` or `screencapture` for the agent. They read the whole system log or the whole screen.

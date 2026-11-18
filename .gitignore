@@ -1,0 +1,14 @@
+.build/
+build/
+.swiftpm/
+.DS_Store
+
+# Claude Code session exports (make sessions). Kept local for now.
+docs/sessions/
+__pycache__/
+
+# Local build settings (signing identity).
+local.mk
+
+# Reference clones (Rectangle, Clip). Read only, not part of Kakel.
+reference/
