@@ -19,7 +19,13 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/KakelApp" "$APP/Contents/MacOS/Kakel"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+
+# App icon: The author's Icon Composer file. actool writes Assets.car (the Liquid Glass
+# icon macOS 26 shows) and AppIcon.icns (a flat fallback) into the app. Needs Xcode.
+xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" \
+    --platform macosx --minimum-deployment-target 26.0 --app-icon AppIcon \
+    --output-partial-info-plist build/AppIcon-partial.plist \
+    --output-format human-readable-text >/dev/null
 
 # No KeyboardShortcuts resource bundle (DECISIONS D20): Kakel never calls the
 # code that reads it. verify.sh check 7 enforces that.

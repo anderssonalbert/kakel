@@ -8,6 +8,8 @@
 	<string>Kakel</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.boalbert.kakel</string>
 	<key>CFBundleInfoDictionaryVersion</key>

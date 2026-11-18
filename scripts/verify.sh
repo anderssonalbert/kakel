@@ -153,12 +153,13 @@ else
     pass "no KeyboardShortcuts recorder or Shortcut.description in Sources"
 fi
 
-# 8. The app icon is inside the app and named in Info.plist.
-if [[ -f "$APP/Contents/Resources/AppIcon.icns" ]] \
+# 8. The app icon (compiled from Resources/AppIcon.icon) is inside the app and named in Info.plist.
+if [[ -f "$APP/Contents/Resources/Assets.car" && -f "$APP/Contents/Resources/AppIcon.icns" ]] \
+    && [[ "$(plutil -extract CFBundleIconName raw Resources/Info.plist 2>/dev/null)" == "AppIcon" ]] \
     && [[ "$(plutil -extract CFBundleIconFile raw Resources/Info.plist 2>/dev/null)" == "AppIcon" ]]; then
     pass "app icon is inside the app"
 else
-    fail "app icon missing (Contents/Resources/AppIcon.icns, CFBundleIconFile = AppIcon)"
+    fail "app icon missing (Assets.car and AppIcon.icns in Contents/Resources, CFBundleIconName and CFBundleIconFile = AppIcon)"
 fi
 
 # 9. Strict signature check.

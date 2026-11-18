@@ -33,7 +33,7 @@ Kakel works on macOS 26 or higher.
 
 ## Install
 
-Kakel has no download. Build it from source with the Xcode command line tools and an Apple Development certificate. A free Apple ID is enough.
+Kakel has no download. Build it from source with Xcode and an Apple Development certificate. A free Apple ID is enough. Xcode's `actool` compiles the app icon.
 
 1. In Xcode, open Settings → Accounts and add your Apple ID. Then choose Manage Certificates → + → Apple Development.
 2. Find your signing identity:
