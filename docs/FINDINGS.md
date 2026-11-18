@@ -6,7 +6,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 to 6 are closed, except one Phase 6 check the user does later: logout/login with Launch at login on (R14). Phase 7: size cycling added (D14), README explains the Accessibility calls exactly. Next: The user tests cycling, then one day of use.
+- Phases 0 to 6 are closed, except one Phase 6 check the user does later: logout/login with Launch at login on (R14). Phase 7: size cycling added and tested (D14); README lists every Accessibility call. Next: one day of normal use (the user), then the agent checks the log.
 - README Motivation: fine for now (the user). License: MIT, as Clip.
 - Later, after v1: see "After v1".
 - `make test` passes 152 tests. `make verify` passes 16 checks.
@@ -122,7 +122,7 @@ Displays, from the log (visible frames, Accessibility coordinates): the laptop a
 - [x] The README builds the app from a clean clone (agent, inside the sandbox). **Pass (agent, 2026-11-18):** `git clone`, `local.mk` from `security find-identity`, then `make test` (137 pass), `make app` (signed), `make verify` (all pass). `make install` is the author's step.
 
 ### Phase 7
-- [ ] Size cycling, as in the author's Rectangle (D14): halves ½ → ⅔ → ⅓ → ½; corner widths the same; First Third → Center → Last; Last Third the other way; First Two Thirds ↔ Last Two Thirds; a moved window starts over. Log lines show `leftHalf ⅔`, `firstThird → centerThird` (agent checks).
+- [x] Size cycling, as in the author's Rectangle (D14): halves ½ → ⅔ → ⅓ → ½; corner widths the same; First Third → Center → Last; Last Third the other way; First Two Thirds ↔ Last Two Thirds; a moved window starts over. **Pass (the user, 2026-11-18).** Log (agent): Rex `leftHalf`, `leftHalf ⅔`, `leftHalf ⅓`, `leftHalf`; `rightHalf` the same; `firstThird → centerThird`, `firstThird → lastThird`; `lastTwoThirds → firstTwoThirds`; all `match`. Calculator (fixed size) did not cycle; its `MISMATCH` lines are its fixed size.
 - [ ] One day of normal use with no crash and no stuck hotkey.
 - [ ] `make logs` after that day shows `match` for normal apps (agent checks).
 - [ ] `FINDINGS.md` lists every manual check with a date and a result.
