@@ -195,6 +195,12 @@ The user wants these after the first stable version (2026-11-18). Size cycling m
 
 Only if development needs it: window snapshots (D27), removed in Phase 4.
 
+**Researched: pin a window "always on top" (2026-11-18).** Not possible within the hard rules.
+- A window's level belongs to the WindowServer; only the owning app (`NSWindow.level`) or private `CGSSetWindowLevel`/`SLSSetWindowLevel` can change it. The public Accessibility API has no level or floating attribute; its only window action is `kAXRaiseAction` (macOS 26 SDK headers `AXActionConstants.h`, `AXAttributeConstants.h`).
+- How others do it: yabai injects into the Dock and calls SkyLight (SIP partly off); Topit, BetterTouchTool and Hover show a live ScreenCaptureKit copy in a floating panel (Screen Recording; view-only unless clicks are injected); Afloat injects into apps (SIP off, dead). Helium floats only its own windows. Rectangle, AeroSpace, Amethyst and Hammerspoon have no such feature.
+- Within the rules, only a re-raise is possible: remember the window and raise it with `kAXRaiseAction`. Reported unreliable for background apps; may need app activation (steals focus); flickers; no full-screen or Spaces support. Not tested on this Mac.
+- If the user wants something: a "Raise pinned window" hotkey (mark a window, one key brings it to the front), after a short test of whether `kAXRaiseAction` crosses apps without activation on macOS 26. A true pin would need Screen Recording (copy approach) or private APIs with SIP partly off.
+
 Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
 
 ## Phase 7 code review: size cycling (2026-11-18)
