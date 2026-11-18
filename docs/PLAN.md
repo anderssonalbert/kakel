@@ -58,8 +58,8 @@ Other:
 - `Resources/Info.plist` (DECISIONS section 5).
 - From Clip (DECISIONS section 7): `Makefile` (add `logs`), `scripts/bundle.sh`, `scripts/verify.sh` (new checks, DECISIONS section 5), `scripts/export-sessions.py`, `.gitignore` (add `reference/`).
 - `FileLog` (D25): every log line also goes to `~/Library/Logs/Kakel/kakel.log`. `make logs` and `make snapshots` in the `Makefile`.
-- Resource bundle (D20, R17): read the generated `resource_bundle_accessor.swift` after a release build. Make `bundle.sh` copy `KeyboardShortcuts_KeyboardShortcuts.bundle` to the path it looks for.
-- `KakelApp`: `main.swift` + `AppDelegate` + `StatusItemController` with SF Symbol `square.grid.2x2` and a menu with "Quit Kakel". A temporary check: at launch, create one `KeyboardShortcuts.RecorderCocoa(for:)` and discard it. Its init loads a localized string through `Bundle.module` (verified in code), so a missing resource bundle crashes now, not in Phase 4. Remove the check in Phase 4.
+- Resource bundle (D20, R17): read the generated `resource_bundle_accessor.swift` after a release build. Result: no signable path works, so Kakel ships without the bundle and `verify.sh` bans the code that reads it (the author's choice).
+- `KakelApp`: `main.swift` + `AppDelegate` + `StatusItemController` with SF Symbol `square.grid.2x2` and a menu with "Quit Kakel".
 - `docs/FINDINGS.md` from Clip's structure, with the author's values from Phase A step 12.
 - `NOTICE.md` with Rectangle's MIT notice.
 
@@ -143,8 +143,9 @@ Other:
 - `Shortcuts.swift`: one `KeyboardShortcuts.Name` per action with `initial:` defaults. In `onTrusted`: `onKeyDown(for:)` → `ActionExecutor.run`.
 - Menu items show their shortcut with `setShortcut(for:)`. Disable all hotkeys in `menuWillOpen`, enable them in `menuDidClose` (R8).
 - At launch, run `ShortcutRules` on the stored shortcuts. Show a menu warning line for each duplicate.
-- Settings window: Clip's window with the sidebar. This phase adds only the **Shortcuts** page: one `KeyboardShortcuts.Recorder` per action, grouped like the menu, each with `.shortcutValidation` from `ShortcutRules`. A "Restore Defaults" button calls `KeyboardShortcuts.resetAll()`.
-- Remove the Phase 0 resource bundle check.
+- `ShortcutRecorder` (D20): Kakel's own recorder, adapted from Clip's `Settings/ShortcutRecorder.swift`. It builds a `Shortcut(event:)`, checks `ShortcutRules`, then calls `KeyboardShortcuts.setShortcut(_:for:)`. It formats the shortcut text itself. Never `Shortcut.description` or `"\(shortcut)"`.
+- Settings window: Clip's window with the sidebar. This phase adds only the **Shortcuts** page: one `ShortcutRecorder` per action, grouped like the menu. A "Restore Defaults" button calls `KeyboardShortcuts.resetAll()`.
+- Resource bundle test (R17): `make install`, `swift package clean`, open Settings → Shortcuts and record a shortcut. Kakel does not crash.
 
 **Acceptance:**
 - Each default shortcut works in at least 3 apps (manual).
@@ -231,7 +232,7 @@ If the user has only one display, test the display part with an external display
 | Question | Phase |
 |---|---|
 | Can nono limit `open` to Kakel? (R19) | A, checked in 0 |
-| Where does SwiftPM look for the KeyboardShortcuts bundle? (R17) | 0 |
+| Where does SwiftPM look for the KeyboardShortcuts bundle? (R17) | 0 (answered: `.app` root only; Kakel ships without it) |
 | Does nono allow SwiftPM to reach GitHub? (R18) | 0 |
 | Does a menu click keep the other app in front? (R6) | 3 |
 | How close is a snapshot to the real settings window? (R20) | 4 |

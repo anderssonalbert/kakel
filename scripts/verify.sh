@@ -10,7 +10,6 @@ cd "$(dirname "$0")/.."
 
 APP="build/Kakel.app"
 BINARY="$APP/Contents/MacOS/Kakel"
-RESOURCE_BUNDLE="$APP/Contents/Resources/KeyboardShortcuts_KeyboardShortcuts.bundle"
 FAILED=0
 
 pass() { echo "PASS  $1"; }
@@ -134,12 +133,17 @@ else
     fail "non-system libraries linked: $BAD_LIBS"
 fi
 
-# 7. Resource bundle inside the app, and a strict signature check.
-if [[ -f "$RESOURCE_BUNDLE/en.lproj/Localizable.strings" ]]; then
-    pass "KeyboardShortcuts resource bundle is inside the app"
+# 7. No KeyboardShortcuts code that reads its resource bundle (DECISIONS D20).
+# The app ships without the bundle, so these calls would crash Kakel.
+BUNDLE_USERS='RecorderCocoa|KeyboardShortcuts\.Recorder|\bRecorder\(|shortcutValidation|\.description\b'
+if HITS=$(grep -rnE "$BUNDLE_USERS" Sources); then
+    fail "Sources use KeyboardShortcuts' recorder or Shortcut.description:"
+    echo "$HITS" | sed 's/^/      /'
 else
-    fail "KeyboardShortcuts resource bundle missing: $RESOURCE_BUNDLE"
+    pass "no KeyboardShortcuts recorder or Shortcut.description in Sources"
 fi
+
+# 8. Strict signature check.
 
 if codesign --verify --strict "$APP" 2>/dev/null; then
     pass "codesign --verify --strict passes"

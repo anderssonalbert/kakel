@@ -11,6 +11,7 @@ Read `docs/DECISIONS.md` and `docs/PLAN.md` before you start. Work one phase at 
 ## Hard rules (simplicity first)
 
 - **One dependency only:** `KeyboardShortcuts`, pinned with `exact: "3.1.0"`. Commit `Package.resolved`. Never add another package.
+- **Never use KeyboardShortcuts' recorder** (`Recorder`, `RecorderCocoa`, `.shortcutValidation`) **or `Shortcut.description`** (also `"\(shortcut)"`). They read a resource bundle that Kakel does not ship, and Kakel would crash (DECISIONS D20). Use Kakel's own `ShortcutRecorder`.
 - **No App Sandbox and no entitlements.** The Accessibility API does not work in the sandbox (DECISIONS D18). The signed app must have an empty entitlement set. Hardened runtime stays on.
 - **Public Accessibility API only.** Never use private APIs: `_AXUIElementGetWindow`, `CGS*`, `SLS*`, `dlopen`, `dlsym`.
 - **No input injection or input monitoring.** Never use `CGEventTap`, `CGEvent.post`, `CGEventPost` or `NSEvent.addGlobalMonitorForEvents`. Kakel only needs the Accessibility permission.
@@ -39,7 +40,7 @@ If a task seems to need a dependency, an entitlement, a private API, network acc
 - `make app`: release build, assemble `build/Kakel.app`, sign with the Apple Development identity
 - `make run`: open `build/Kakel.app`
 - `make install`: quit Kakel, copy to `~/Applications/Kakel.app`, open it
-- `make verify`: signature, entitlements, dependencies, forbidden APIs, logging rule, linked libraries, resource bundle
+- `make verify`: signature, entitlements, dependencies, forbidden APIs, logging rule, linked libraries, no KeyboardShortcuts recorder
 - `make logs`: `tail -n 200 ~/Library/Logs/Kakel/kakel.log`
 - `make snapshots`: list the newest PNG files in `~/Library/Logs/Kakel/snapshots/`
 - `make reset-tcc`: `tccutil reset Accessibility local.boalbert.kakel`. **Ask the user first.** It removes the permission, and only the user can grant it again.

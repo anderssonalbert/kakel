@@ -7,11 +7,10 @@ Test results, open items and surprises. Read "Current status" first when you res
 **State**
 
 - Phase 0: code done. `make test` passes (1 placeholder test). `make verify` passes 15 of 15.
-- Phase 0 is **not closed**. Two items are open:
-  1. **R17, blocked.** No signable place in the app satisfies KeyboardShortcuts' resource bundle lookup. The user decides the fix. See "Open questions".
-  2. **Manual checks.** the user launches Kakel. See "Manual test checklist", Phase 0.
-- `/code-review high` on Phase 0: 10 findings plus 1 extra. 7 are fixed, each in its own commit. 3 wait for R17. 1 waits for Phase 3. See "Phase 0 code review".
-- `local.mk` holds a SHA-1 that matches no identity in the keychain. The agent built with the valid identity passed on the command line. The user fixes `local.mk`.
+- R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
+- Phase 0 is **not closed**. Open: the resource bundle test and the rebuild test (manual, the user). See "Manual test checklist", Phase 0.
+- `/code-review high` on Phase 0: 10 findings plus 1 extra. 10 are fixed. 1 waits for Phase 3. See "Phase 0 code review".
+- `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
 **How the agent works here**
 
@@ -52,10 +51,10 @@ Commits: Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffc
 
 | # | Finding | Status |
 |---|---|---|
-| 1 | The launch check passes only through the `.build` fallback. The installed app crashes after `swift package clean`. | Waits for R17 |
-| 2 | The "resource bundle check" log line cannot tell the app's copy from the `.build` fallback. | Waits for R17 |
+| 1 | The launch check passes only through the `.build` fallback. The installed app crashes after `swift package clean`. | Fixed by R17 option A: check and copy removed, check 7 bans the recorder |
+| 2 | The "resource bundle check" log line cannot tell the app's copy from the `.build` fallback. | Fixed by R17 option A: check and copy removed, check 7 bans the recorder |
 | 3 | The forbidden-API pattern missed `event.post(tap:)`, most `CGS*` calls and sockets. | Fixed `baebb5f` |
-| 4 | Verify check 7 passes for `Contents/Resources`, where the accessor never looks. | Waits for R17 |
+| 4 | Verify check 7 passes for `Contents/Resources`, where the accessor never looks. | Fixed by R17 option A: check and copy removed, check 7 bans the recorder |
 | 5 | `make install` went on when Kakel still ran after 5 s. The comment said SIGTERM asks Kakel to quit. | Fixed `ffcddbe` |
 | 6 | FileLog: two Kakel copies overwrote each other's lines (no `O_APPEND`). | Fixed `bc9b453` |
 | 7 | FileLog kept writing to a deleted `kakel.log`. | Fixed `bc9b453` |
@@ -69,10 +68,10 @@ Commits: Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffc
 The user runs each launch. The agent then reads `make logs`.
 
 ### Phase 0
-- [ ] `make install`: Kakel's icon (`square.grid.2x2`) is in the menu bar. No Dock icon.
-- [ ] "Quit Kakel" quits it.
-- [ ] `make logs` shows the launch line with the bundle ID in plain text, and "resource bundle check" (agent checks).
-- [ ] Resource bundle test: `make install`, then `swift package clean`, then open Kakel again. It starts and does not crash. **Expected to fail until R17 is fixed.**
+- [x] `make install`: Kakel's icon (`square.grid.2x2`) is in the menu bar. No Dock icon. **Pass (the user, 2026-11-18).**
+- [x] "Quit Kakel" quits it. **Pass (the user, 2026-11-18).**
+- [x] `make logs` shows the launch line with the bundle ID in plain text. **Pass (agent, 2026-11-18):** `launch: bundle local.boalbert.kakel, version 0.1.0 (1)`, then `quit`.
+- [ ] Resource bundle test: `make install`, then `swift package clean`, then open Kakel again. It starts and does not crash. Phase 4 repeats it with Settings → Shortcuts.
 - [ ] Rebuild test: change one line, `make install` again. `codesign -d -r- ~/Applications/Kakel.app` shows no `cdhash` (agent checks).
 
 ## Sandbox test (R19, DECISIONS section 6)
@@ -111,14 +110,14 @@ Other results from Phase A:
 **Answered: no.** Seatbelt `lsopen` takes no path filter. With unfiltered `lsopen`, a symlink at `build/Kakel.app` launched another app. The profile has no `open` grant. The user runs `make run` and `make install`.
 
 ### R17: KeyboardShortcuts resource bundle (Phase 0)
-**Blocked: The user decides.** The generated accessor (`.build/release/KeyboardShortcuts.build/DerivedSources/resource_bundle_accessor.swift`) looks in two places:
+**Decided (the user, 2026-11-18): option A.** Kakel ships without the bundle. Phase 4 adds Kakel's own recorder, adapted from Clip. `verify.sh` check 7 fails on `RecorderCocoa`, `Recorder(`, `.shortcutValidation` and `.description`. Grep cannot catch `"\(shortcut)"`; CLAUDE.md forbids it. Rejected: B, an Xcode project (against D19); C, the `.build` fallback (works only on this Mac until a clean).
+
+Findings that led to the decision: The generated accessor (`.build/release/KeyboardShortcuts.build/DerivedSources/resource_bundle_accessor.swift`) looks in two places:
 1. `Bundle.main.bundleURL/KeyboardShortcuts_KeyboardShortcuts.bundle`: the `.app` root.
 2. An absolute path in `.build`, compiled into the binary.
 
 Neither works for an installed, signed app:
 - The `.app` root cannot be signed. A folder there, or a symlink to `Contents/Resources`, makes `codesign` fail: "unsealed contents present in the bundle root". Tested 2026-11-18.
 - The `.build` path works only on this Mac, and only until `swift package clean`.
-
-`bundle.sh` copies the bundle to `Contents/Resources`, where it signs cleanly. The accessor does not look there. Kakel starts on this Mac only because of the `.build` fallback.
 
 Only two code paths read the bundle: the shortcut recorder (`RecorderCocoa`, and the SwiftUI `Recorder` that wraps it), and the name of the Space key (`Shortcut` description). Hotkeys, storage, `onKeyDown`, `resetAll` and `NSMenuItem.setShortcut(for:)` do not.

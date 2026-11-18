@@ -51,7 +51,7 @@ Rectangle's keyboard path: hotkey → `ShortcutManager.execute` → `WindowManag
 |---|---|---|---|
 | D1 | Language, UI | Swift 6. AppKit for the app shell (status item, menu, settings window). SwiftUI for the settings pages inside the window. | Same split as Clip (verified in Clip). |
 | D2 | App type | Agent app (`LSUIElement = true`). `main.swift` + `AppDelegate` + `NSStatusItem` with an `NSMenu`. Left click opens the menu. | Clip's structure (verified in Clip). Rectangle also uses `NSStatusItem` + `NSMenu` and runs menu actions on the frontmost app (verified in code). A status item menu does not make Kakel the active app. This replaces the SwiftUI `MenuBarExtra` from the earlier plan. |
-| D3 | Hotkeys | `KeyboardShortcuts`, `exact: "3.1.0"`. The author's choice. | Carbon `RegisterEventHotKey` inside, no extra permission. SwiftUI `Recorder`, UserDefaults storage, `onKeyDown`, `resetAll`, `NSMenuItem.setShortcut(for:)`, and a validation hook `.shortcutValidation { }` (verified in code). Clip's own `HotKey.swift` is not reused: it registers every hotkey with ID 1 and its handler does not check the ID, so it supports one shortcut only (verified in code). |
+| D3 | Hotkeys | `KeyboardShortcuts`, `exact: "3.1.0"`. The author's choice. | Carbon `RegisterEventHotKey` inside, no extra permission. Kakel uses UserDefaults storage, `onKeyDown`, `getShortcut`/`setShortcut(_:for:)`, `resetAll`, `disable`/`enable`, `Shortcut(event:)` and `NSMenuItem.setShortcut(for:)` (verified in code). Kakel does **not** use KeyboardShortcuts' recorder (`Recorder`, `RecorderCocoa`, `.shortcutValidation`) or `Shortcut.description`: they read the package's resource bundle, which a signed app cannot hold (D20, R17). Clip's own `HotKey.swift` is not reused: it registers every hotkey with ID 1 and its handler does not check the ID, so it supports one shortcut only (verified in code). |
 | D4 | Window access | Public AX API: `kAXFocusedWindowAttribute`, `kAXWindowsAttribute`, `kAXPositionAttribute`, `kAXSizeAttribute`. | Same as Rectangle. |
 | D5 | Front window | Frontmost app → focused window → first item in `kAXWindows` → system-wide focused element's window. Stop there. | Rectangle has one more fallback with `CGWindowListCopyWindowInfo` and the private `_AXUIElementGetWindow` (verified in code). The hard rules forbid it. |
 | D6 | Frame write | Size → position → size. Read the frame back. If the window is outside `visibleFrame`, move it inside (clamp). On a move to another display, if the size is wrong, write again at once, then once more after 25 ms. | Rectangle's `setFrame`, `BestEffortWindowMover` and cross-display retry (`WindowManager.crossDisplayRetries`) (verified in code). Rectangle's newer `setImmediateFrame` heuristics are skipped. |
@@ -68,10 +68,10 @@ Rectangle's keyboard path: hotkey → `ShortcutManager.execute` → `WindowManag
 | D17 | Settings window | Reuse Clip's System Settings-style window: `SettingsWindowController`, `SettingsComponents`, the pane enum pattern of `SettingsView`. Pages: General, Shortcuts, Layout, About. Open it with `NSApp.activate()`, `makeKeyAndOrderFront`, `orderFrontRegardless`. | The author's choice. The look is done and tested. Clip solved "window opens behind other apps" with these three calls (verified in Clip). |
 | D18 | Sandbox, signing | No App Sandbox. No entitlements. Hardened runtime on. Sign with the Apple Development certificate from the free Personal Team, by SHA-1 fingerprint in `local.mk`. Never ad-hoc for real use. | AX does not work in the sandbox (Apple DTS, external source). Rectangle ships with empty entitlement files (verified in code). With this certificate, Clip kept its Accessibility-list permission across rebuilds; ad-hoc builds lost it (verified in Clip, 2026-11-18). |
 | D19 | Build | Swift package + `Makefile` + `scripts/bundle.sh`, copied from Clip. No Xcode project. Targets: `KakelCore` (library), `KakelApp` (executable, `.defaultIsolation(MainActor.self)`), `KakelCoreTests` (Swift Testing). | Proven in Clip (verified in Clip). No `project.pbxproj` edits, no Xcode GUI steps. |
-| D20 | Resource bundle | `bundle.sh` copies `KeyboardShortcuts_KeyboardShortcuts.bundle` into the app, at the path the generated `resource_bundle_accessor.swift` looks for. | KeyboardShortcuts loads localized strings with `Bundle.module` (verified in code). A missing bundle stops the app with `fatalError` when the Recorder appears. The exact lookup path is (to test) in Phase 0 (R17). |
+| D20 | Resource bundle | Kakel ships without `KeyboardShortcuts_KeyboardShortcuts.bundle` and never calls code that reads it: the recorder and `Shortcut.description` (also `"\(shortcut)"`). Kakel has its own recorder, adapted from Clip's `Settings/ShortcutRecorder.swift`, and formats shortcut text itself. `verify.sh` check 7 fails on the recorder and on `.description`. The author's choice, 2026-11-18. | The generated accessor looks only in the `.app` root and in an absolute `.build` path. codesign refuses any file in the `.app` root. The `.build` path works only on the build Mac until `swift package clean` (tested in Phase 0, R17). A missing bundle stops the app with `fatalError`. Only `RecorderCocoa` and `Shortcut.description` read it (verified in code). |
 | D21 | Animation | None. | Out of scope. |
 | D22 | Threading | All AX calls on the main actor. `AXUIElementSetMessagingTimeout(appElement, 1.0)`. | A hung app then blocks Kakel for at most about 1 s. Rectangle does not set a timeout on its keyboard path (verified in code). Extra safety for Kakel. |
-| D23 | Shortcut rules | `KakelCore.ShortcutRules`: no duplicates across Kakel's actions; require ⌘ or ⌃, except F-keys; no reserved ⌘ shortcuts. Plug it into each `Recorder` with `.shortcutValidation`. | KeyboardShortcuts checks the system and the app menu, but not duplicates inside the app (verified in code). The key rules come from Clip's `HotKeyRules` (verified in Clip). `Shortcut.carbonKeyCode` and `carbonModifiers` are public, so the rule stays pure (verified in code). |
+| D23 | Shortcut rules | `KakelCore.ShortcutRules`: no duplicates across Kakel's actions; require ⌘ or ⌃, except F-keys; no reserved ⌘ shortcuts. Kakel's own recorder calls it before it saves a shortcut. | KeyboardShortcuts checks the system and the app menu, but not duplicates inside the app (verified in code). The key rules come from Clip's `HotKeyRules` (verified in Clip). `Shortcut.carbonKeyCode` and `carbonModifiers` are public, so the rule stays pure (verified in code). |
 | D24 | Install path | `~/Applications/Kakel.app` (`make install`). | Same as Clip. Permissions follow the signature, not the path. |
 | D25 | Logging | `os.Logger`, subsystem `local.boalbert.kakel`, values marked `privacy: .public`. The same lines also go to `~/Library/Logs/Kakel/kakel.log` (`FileLog`, about 30 lines: append, roll over to `kakel.1.log` at 1 MB). Log action, bundle ID, current, calculated and resulting frames, and trust state at launch. Never log window titles. | The file gives the agent Kakel's log and nothing else. `log show` reads the whole system log, and a predicate only filters its output. `os.Logger` stays for the user and Console.app. Window titles can hold document names and mail subjects. |
 | D26 | Agent environment | The agent runs in the nono sandbox. Every grant is limited to Kakel: read access to `~/Library/Logs/Kakel/` only. No `open`: nono cannot limit it to Kakel (R19), so the user launches Kakel. No `log show`, `log stream` or `screencapture`. The user sets this up with the nono skill (Plan Phase A). | Clip's agent could not launch the app or read logs, so every check was manual (verified in Clip). Unrestricted `open`, `log show` or `screencapture` would let the agent open any app, read every app's log or see the whole screen. The user does not want that. |
@@ -133,7 +133,7 @@ Copied from Clip and adapted:
 - `Package.swift`: swift-tools 6.2, `.macOS(.v26)`, one dependency: `.package(url: "https://github.com/sindresorhus/KeyboardShortcuts", exact: "3.1.0")`.
 - `Resources/Info.plist`: Clip's file with `Kakel` names, `CFBundleIdentifier = local.boalbert.kakel`, `LSMinimumSystemVersion = 26.0`, `LSUIElement = true`.
 - No entitlements file. `bundle.sh` signs with `codesign --force --options runtime --timestamp=none --sign "$SIGN_IDENTITY"`.
-- `bundle.sh` also copies the KeyboardShortcuts resource bundle (D20).
+- `bundle.sh` does not copy the KeyboardShortcuts resource bundle (D20).
 - `local.mk` (git-ignored): `SIGN_IDENTITY = <SHA-1 fingerprint>`. Use the fingerprint, not the name. The name holds an email, and an expired certificate can have the same name (Clip retrospective).
 - The certificate lasts about one year (Apple DTS, external source; Clip ADR-12). No provisioning profile is needed.
 
@@ -144,7 +144,8 @@ Copied from Clip and adapted:
 4. `Info.plist`: bundle ID matches the `Makefile`; `LSUIElement` is true; no URL types or Services.
 5. Signed app: entitlements are empty; hardened runtime flag set; `TeamIdentifier` set; DR has `anchor apple generic` and no `cdhash`.
 6. Linked libraries are system only (`otool -L`).
-7. The KeyboardShortcuts resource bundle is inside the app, and `codesign --verify --strict` passes.
+7. `Sources` do not use KeyboardShortcuts' recorder (`RecorderCocoa`, `Recorder(`, `.shortcutValidation`) or `.description` (D20).
+8. `codesign --verify --strict` passes.
 
 ## 6. Agent environment (nono)
 
@@ -175,7 +176,7 @@ If nono cannot limit `open` to Kakel: do not allow `open` at all. The user runs 
 | Clip file | Kakel use |
 |---|---|
 | `Makefile` | Copy. Rename. `reset-tcc`: Accessibility only. Add `logs`. Keep `install` (waits for quit). |
-| `scripts/bundle.sh` | Copy. Drop `--entitlements`. Add the resource bundle copy (D20). |
+| `scripts/bundle.sh` | Copy. Drop `--entitlements`. No resource bundle (D20). |
 | `scripts/verify.sh` | Copy. Replace the checks with section 5. |
 | `scripts/export-sessions.py` | Copy. Check the repo slug it reads. |
 | `docs/FINDINGS.md` | Structure only: Current status, Machine, Phase status, Manual checklist per phase, Surprises, Open questions. |
@@ -186,7 +187,8 @@ If nono cannot limit `open` to Kakel: do not allow `open` at all. The user runs 
 | `Sources/ClipApp/Settings/LaunchAtLogin.swift` | Copy. |
 | `Sources/ClipApp/Log.swift` | Pattern: subsystem from the bundle ID. |
 | `Sources/ClipCore/HotKeyRules.swift` | Port the key rules into `ShortcutRules` (D23). |
-| `Sources/ClipApp/HotKey.swift`, `Settings/ShortcutRecorder.swift` | Not used (D3). |
+| `Sources/ClipApp/HotKey.swift` | Not used (D3). |
+| `Sources/ClipApp/Settings/ShortcutRecorder.swift` | Model for Kakel's own recorder (D20). It stores through `KeyboardShortcuts.setShortcut(_:for:)` and checks `ShortcutRules` first. |
 | `README.md` | Layout reference for Kakel's README. |
 
 ## 8. Module layout
@@ -246,7 +248,7 @@ kakel/
 | R14 | `SMAppService` needs approval, or fails from `~/Applications`. | To test | Show `.requiresApproval` in Settings with a button to `SMAppService.openSystemSettingsLoginItems()`. Phase 6 logout/login check. |
 | R15 | Swift 6 concurrency errors around AX and Carbon callbacks. | Low risk | `KakelApp` uses MainActor default isolation, as Clip and KeyboardShortcuts do. |
 | R16 | SwiftPM's build sandbox fails inside nono. | Verified in Clip | `SWIFT_FLAGS=--disable-sandbox`. |
-| R17 | KeyboardShortcuts' resource bundle is not found in the `.app`. The app stops when the Recorder appears. It can work by accident on the build Mac, because SwiftPM's accessor also looks in `.build`. | To test (Phase 0) | Read `.build/release/KeyboardShortcuts.build/DerivedSources/resource_bundle_accessor.swift` to see where it looks. Copy the bundle there. Test: install, run `swift package clean`, open Settings → Shortcuts. If no signable location works: stop and ask the user. |
+| R17 | KeyboardShortcuts' resource bundle is not found in the `.app`. The app stops when the Recorder appears. It can work by accident on the build Mac, because SwiftPM's accessor also looks in `.build`. | Confirmed (Phase 0): the accessor looks only in the `.app` root, which cannot be signed | D20: no bundle, own recorder, no `Shortcut.description`. Test: install, `swift package clean`, open Kakel and (Phase 4) Settings → Shortcuts. |
 | R18 | SwiftPM must download KeyboardShortcuts, and nono may block the network. | To test (Phase 0) | The user runs `swift package resolve` once outside the sandbox (manual), or allows GitHub in nono. |
 | R19 | nono cannot limit `open` to one app. | Confirmed (Phase A, nono 0.81.0): Seatbelt `lsopen` takes no path filter, and a symlink at `build/Kakel.app` launched another app | Fallback in section 6: no `open` grant. The user runs `make run` and `make install`. |
 | R20 | A snapshot drawn by `cacheDisplay` can differ from the real window. Sidebar blur (vibrancy) and materials may not render. | To test (Phase 4) | Use snapshots for layout and text. The user checks colors and blur by eye. |
@@ -255,6 +257,7 @@ kakel/
 
 **2026-11-18, Phase 0**
 - R19 confirmed: the agent has no `open` grant. The user launches Kakel (D26, section 6 fallback).
+- R17 confirmed: no signable place for the KeyboardShortcuts resource bundle. The user chose option A: Kakel's own recorder, no bundle, no `Shortcut.description` (D3, D20, D23, `verify.sh` check 7).
 
 **2026-11-18, agent access limited to Kakel**
 - No `log show`, `log stream` or `screencapture` for the agent. They read the whole system log or the whole screen.
