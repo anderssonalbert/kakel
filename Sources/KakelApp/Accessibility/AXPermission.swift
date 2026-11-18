@@ -20,7 +20,6 @@ final class AXPermission {
     /// which Swift 6 does not allow from concurrent code.
     private static let promptOption = "AXTrustedCheckOptionPrompt"
 
-    private let log = Log(category: "permission")
     private var tracker = TrustTracker()
     private var timer: Timer?
 
@@ -47,7 +46,7 @@ final class AXPermission {
     /// Checks again now, for example when the menu opens.
     func check() {
         guard let changed = tracker.update(AXIsProcessTrusted()) else { return }
-        log.info("trusted: \(changed)")
+        Log.write(.trust(changed))
         schedulePolling(every: changed ? Self.trustedInterval : Self.untrustedInterval)
         onChange?(changed)
     }

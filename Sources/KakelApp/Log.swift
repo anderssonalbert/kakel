@@ -1,28 +1,23 @@
 import Foundation
+import KakelCore
 import os
 
-/// Kakel's log (DECISIONS D25). Each line goes to `os.Logger` and to `FileLog`.
+/// Kakel's log (DECISIONS D25). Each event goes to `os.Logger` and to `FileLog`.
 ///
-/// Log actions, bundle IDs, frames, trust state and errors.
-/// Never log window titles or other content from other apps.
-struct Log {
+/// Only `LogEvent` values can be logged. They have typed fields (action, bundle ID,
+/// frames, states, error codes) and no free text, so a window title or other
+/// content from another app cannot reach the log.
+enum Log {
     static let subsystem = Bundle.main.bundleIdentifier ?? "local.boalbert.kakel"
 
-    private let category: String
-    private let logger: Logger
-
-    init(category: String) {
-        self.category = category
-        logger = Logger(subsystem: Self.subsystem, category: category)
-    }
-
-    func info(_ message: String) {
-        logger.info("\(message, privacy: .public)")
-        FileLog.shared.append(level: "info", category: category, message: message)
-    }
-
-    func error(_ message: String) {
-        logger.error("\(message, privacy: .public)")
-        FileLog.shared.append(level: "error", category: category, message: message)
+    static func write(_ event: LogEvent) {
+        let logger = Logger(subsystem: subsystem, category: event.category)
+        let message = event.message
+        if event.isError {
+            logger.error("\(message, privacy: .public)")
+        } else {
+            logger.info("\(message, privacy: .public)")
+        }
+        FileLog.shared.append(level: event.isError ? "error" : "info", category: event.category, message: message)
     }
 }

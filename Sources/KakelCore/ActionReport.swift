@@ -1,0 +1,38 @@
+import CoreGraphics
+
+/// What one action did, for the log (DECISIONS D25). It has no field for a
+/// window title or any other content from the app, so none can be logged.
+/// All frames are in Accessibility coordinates (y down), as read from the window.
+public struct ActionReport: Sendable, Equatable {
+    /// How far a resulting edge may be from the calculated one and still match.
+    /// Terminal and some other apps snap to their own grid and differ more.
+    public static let tolerance: CGFloat = 1
+
+    public var action: WindowAction
+    public var bundleID: String
+    public var visibleFrame: CGRect
+    public var current: CGRect
+    public var calculated: CGRect
+    public var resulting: CGRect
+    /// True when Kakel moved the window back onto the screen after the write.
+    public var clamped: Bool
+
+    public init(action: WindowAction, bundleID: String, visibleFrame: CGRect, current: CGRect,
+                calculated: CGRect, resulting: CGRect, clamped: Bool) {
+        self.action = action
+        self.bundleID = bundleID
+        self.visibleFrame = visibleFrame
+        self.current = current
+        self.calculated = calculated
+        self.resulting = resulting
+        self.clamped = clamped
+    }
+
+    /// True when every edge of `resulting` is within `tolerance` of `calculated`.
+    public var matches: Bool {
+        abs(resulting.minX - calculated.minX) <= Self.tolerance
+            && abs(resulting.minY - calculated.minY) <= Self.tolerance
+            && abs(resulting.maxX - calculated.maxX) <= Self.tolerance
+            && abs(resulting.maxY - calculated.maxY) <= Self.tolerance
+    }
+}

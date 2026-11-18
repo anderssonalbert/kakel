@@ -6,9 +6,8 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0, 1 and 2 are closed. Phase 3 is in progress.
-- `make test` passes 96 tests. `make verify` passes 16 checks.
-- Open from earlier reviews: Phase 0 finding 9 (typed log fields) is due in Phase 3.
+- Phases 0, 1 and 2 are closed. Phase 3 code is done; **its manual checks are open**. See "Manual test checklist", Phase 3.
+- `make test` passes 107 tests. `make verify` passes 16 checks.
 - Before the Phase 3 manual checks: The user quits Rectangle and other window managers (Phase A step 11).
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
@@ -45,6 +44,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
+| 3 | Done | `make test` 107/107, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -62,7 +62,7 @@ Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83
 | 6 | FileLog: two Kakel copies overwrote each other's lines (no `O_APPEND`). | Fixed `bc9b453` |
 | 7 | FileLog kept writing to a deleted `kakel.log`. | Fixed `bc9b453` |
 | 8 | Verify passed the entitlement and library checks on an unsigned app or a missing binary. | Fixed `baebb5f` |
-| 9 | `Log.info` takes any string and marks it public, so a window title built before the call passes verify check 3. | Open, Phase 3: give `Log` typed parameters (action, bundle ID, frames) when `ActionExecutor` adds the first window log line. |
+| 9 | `Log.info` takes any string and marks it public, so a window title built before the call passes verify check 3. | Fixed in Phase 3: `Log.write(LogEvent)` with typed fields only. |
 | 10 | `make snapshots` never printed "no snapshots". | Fixed `ffcddbe` |
 | extra | `export-sessions.py` did not redact `cleanup.json` replacement text. | Fixed `4c738ba` |
 
@@ -83,6 +83,13 @@ The user runs each launch. The agent then reads `make logs`.
 - [x] After the user grants access, the warning disappears within 1 s, without a relaunch. **Pass (the user, 2026-11-18).** Log (agent): `10:27:57 trusted: false`, then `10:28:37 trusted: true` with no launch line between.
 - [x] After `make install` of a rebuild, the log shows "trusted: true" at launch, and the menu has no warning. **Pass (2026-11-18).** Log (agent): `10:28:59 launch`, then `10:28:59 trusted: true`. The signed rebuild kept the permission (D18, R1).
 - [x] Recheck on the final build (`c2c7b57`): `make install`, open the menu: no warning. **Pass (the user, 2026-11-18).** Log (agent): `10:33:25 launch`, `trusted: true`.
+
+### Phase 3
+The user quits Rectangle first (Phase A step 11). Test in Finder, Safari, Terminal, a Chromium browser and one Electron app.
+- [ ] Left Half, Right Half, a corner, First Third, Maximize, Almost Maximize and Center each put the window where the name says.
+- [ ] The action moves the app that was in front before the menu opened, not Kakel (R6).
+- [ ] For each click, the log shows `match` (calculated = resulting, ±1 pt). Terminal may show `MISMATCH` by its character grid (agent checks).
+- [ ] A Finder sheet (for example File → Get Info is not a sheet; use Save As… in TextEdit) or a fixed-size window does not cause a crash or an error loop.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
@@ -119,6 +126,16 @@ Other results from Phase A:
 - `Clamp` differs from Rectangle in one case: a window larger than the screen keeps its top and left edges on the screen, so the title bar stays reachable (review finding 3).
 - `LayoutSettings` pulls values into the settings page's ranges: gap 0–30 pt, Almost Maximize 50–100 %.
 - `RestoreHistory` keeps at most 100 windows and drops the one saved first.
+
+## Phase 3: design choices (2026-11-18)
+
+- **Typed log (Phase 0 review finding 9, fixed).** `Log.write` takes only a `LogEvent`. Events have typed fields: action, bundle ID, frames, states, `AXError` codes. There is no free-text log call left, so a window title cannot reach the log.
+- **Action log line**, all frames in Accessibility coordinates (y down): `leftHalf app com.apple.finder visible 0,38 1512x944 current … calculated … resulting … match`. `MISMATCH` when an edge is more than 1 pt off; `clamped` when Kakel moved the window back onto the screen.
+- A skipped action beeps and logs the reason, for example `skipped: no window`.
+- The system-wide fallback (D5, step 4) is used only when its window belongs to the front app.
+- Actions are disabled in the menu while Kakel lacks the permission.
+- Restore already works from the menu, with `RestoreHistory` keyed by `AXUIElement` and frames in Accessibility coordinates. Phase 5 tests it in 5 apps and adds the cross-display retry (D6).
+- Clamp uses the display the window was meant for, so a display move clamps to the new display.
 
 ## Phase 2 code review (2026-11-18)
 
