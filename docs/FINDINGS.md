@@ -43,6 +43,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 | A | Done | Not applicable | Done, except step 11 (before Phase 3) |
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
+| 2 | Done | `make test` 96/96, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -74,6 +75,12 @@ The user runs each launch. The agent then reads `make logs`.
 - [x] `make logs` shows the launch line with the bundle ID in plain text. **Pass (agent, 2026-11-18):** `launch: bundle local.boalbert.kakel, version 0.1.0 (1)`, then `quit`.
 - [x] Resource bundle test: `make install`, then `swift package clean`, then open Kakel again. It starts and does not crash. **Pass (the user, 2026-11-18):** opened and quit twice. The log shows two launch and quit pairs with the new build (no "resource bundle check" line). Phase 4 repeats it with Settings → Shortcuts.
 - [x] Rebuild test: change one line, rebuild. **Pass (agent, 2026-11-18, `build/Kakel.app`):** the binary hash changed, the designated requirement stayed the same, and it has no `cdhash`. The change was reverted. Phase 2 confirms that the Accessibility permission survives `make install`.
+
+### Phase 2
+- [ ] First launch: macOS shows the Accessibility prompt. The menu shows "Kakel needs Accessibility access" and "Open Accessibility Settings…".
+- [ ] "Open Accessibility Settings…" opens Privacy & Security → Accessibility.
+- [ ] After the user grants access, the warning disappears within 1 s, without a relaunch. The log shows "trusted: true" (agent checks).
+- [ ] After `make install` of a rebuild, the log shows "trusted: true" at launch, and the menu has no warning (agent checks the log).
 
 ## Sandbox test (R19, DECISIONS section 6)
 
