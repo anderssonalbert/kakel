@@ -7,6 +7,8 @@ struct ShortcutRulesTests {
     private let ctrl = KeyModifier.control
     private let opt = KeyModifier.option
     private let shift = KeyModifier.shift
+    /// F5 (`kVK_F5`).
+    private let f5Key: UInt32 = 96
 
     private var defaults: [WindowAction: KeyCombo] {
         Dictionary(uniqueKeysWithValues: WindowAction.allCases.compactMap { action in
@@ -76,7 +78,7 @@ struct ShortcutRulesTests {
 
     @Test("F5 alone is allowed")
     func functionKeyAlone() {
-        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: KeyCode.f5, modifiers: 0)) == nil)
+        #expect(ShortcutRules.keyProblem(KeyCombo(keyCode: f5Key, modifiers: 0)) == nil)
     }
 
     @Test("A modifier key on its own or an out-of-range key is refused")
