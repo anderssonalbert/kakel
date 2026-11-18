@@ -7,7 +7,7 @@ import CoreGraphics
 ///
 /// The app keys it by the window's `AXUIElement`. Tests use any `Hashable`.
 /// History lives in memory only and is lost when Kakel quits.
-public struct RestoreHistory<Key: Hashable>: Sendable where Key: Sendable {
+public struct RestoreHistory<Key: Hashable> {
     /// The frame to restore, per window.
     private var restoreFrames: [Key: CGRect] = [:]
     /// The frame Kakel last gave the window, per window.
@@ -46,3 +46,7 @@ public struct RestoreHistory<Key: Hashable>: Sendable where Key: Sendable {
         placedFrames[key] = nil
     }
 }
+
+/// Sendable only when the key is. `AXUIElement` is not, and the app keeps the
+/// history on the main actor.
+extension RestoreHistory: Sendable where Key: Sendable {}

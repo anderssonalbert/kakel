@@ -71,4 +71,18 @@ struct RestoreHistoryTests {
         history.forget(1)
         #expect(history.restoreFrame(1) == nil)
     }
+
+    /// A key that is not `Sendable`, like `AXUIElement` in the app.
+    private final class WindowRef: Hashable {
+        static func == (lhs: WindowRef, rhs: WindowRef) -> Bool { lhs === rhs }
+        func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+    }
+
+    @Test("Restore works with window references as keys")
+    func nonSendableKey() {
+        let window = WindowRef()
+        var history = RestoreHistory<WindowRef>()
+        history.willApply(window, currentFrame: original)
+        #expect(history.restoreFrame(window) == original)
+    }
 }
