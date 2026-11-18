@@ -16,7 +16,7 @@ struct ShortcutFormatTests {
     func specialKeys() {
         #expect(ShortcutFormat.text(KeyCombo(keyCode: KeyCode.upArrow, modifiers: ctrlOpt), character: nil) == "⌃⌥↑")
         #expect(ShortcutFormat.text(KeyCombo(keyCode: KeyCode.returnKey, modifiers: ctrlOpt), character: "\r") == "⌃⌥↩")
-        #expect(ShortcutFormat.text(KeyCombo(keyCode: 51, modifiers: ctrlOpt), character: nil) == "⌃⌥⌫")
+        #expect(ShortcutFormat.text(KeyCombo(keyCode: KeyCode.delete, modifiers: ctrlOpt), character: nil) == "⌃⌥⌫")
     }
 
     @Test("Letter keys show the character from the keyboard layout, in capitals")

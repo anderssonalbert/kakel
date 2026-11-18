@@ -5,12 +5,6 @@
 /// KeyboardShortcuts checks the system and the app menu, but not duplicates
 /// between Kakel's own actions.
 public enum ShortcutRules {
-    /// F1 to F20. These may be used without a modifier.
-    static let functionKeys: Set<UInt32> = [
-        122, 120, 99, 118, 96, 97, 98, 100, 101, 109,
-        103, 111, 105, 107, 113, 106, 64, 79, 80, 90,
-    ]
-
     /// Modifier keys (⌘, ⇧, ⇪, ⌥, ⌃, right-hand variants, fn).
     static let modifierKeys: Set<UInt32> = [54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
 
@@ -27,7 +21,7 @@ public enum ShortcutRules {
         if combo.keyCode > 127 || modifierKeys.contains(combo.keyCode) {
             return .unsupportedKey
         }
-        if functionKeys.contains(combo.keyCode) {
+        if KeyCode.functionKeys[combo.keyCode] != nil {
             return nil
         }
         if modifiers & (KeyModifier.command | KeyModifier.control) == 0 {
@@ -66,6 +60,15 @@ public enum ShortcutRules {
             groups[combo, default: []].append(action)
         }
         return order.compactMap { groups[$0] }.filter { $0.count > 1 }
+    }
+
+    /// The menu's warning line for one group from `duplicates(in:)`,
+    /// for example "Left Half and Maximize share a shortcut".
+    public static func warning(for group: [WindowAction]) -> String {
+        let titles = group.map(\.title)
+        guard titles.count > 1 else { return "\(titles.first ?? "") has a duplicate shortcut" }
+        let list = titles.dropLast().joined(separator: ", ") + " and " + titles.last!
+        return "\(list) share a shortcut"
     }
 
     /// Ignores modifier bits other than ⌘⇧⌥⌃, such as Caps Lock.

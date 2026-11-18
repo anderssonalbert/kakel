@@ -23,7 +23,8 @@ enum KeyCharacter {
             }
             return UCKeyTranslate(
                 layout, UInt16(keyCode), UInt16(kUCKeyActionDisplay), 0, UInt32(LMGetKbdType()),
-                OptionBits(kUCKeyTranslateNoDeadKeysBit), &deadKeyState,
+                // The mask, not the bit number: dead keys such as ´ and ¨ then give their character.
+                OptionBits(1 << kUCKeyTranslateNoDeadKeysBit), &deadKeyState,
                 characters.count, &length, &characters
             )
         }

@@ -4,7 +4,9 @@ import SwiftUI
 @Observable
 final class SettingsNavigation {
     var selection: SettingsPane = .shortcuts {
-        didSet { onSelect?(selection) }
+        didSet {
+            if selection != oldValue { onSelect?(selection) }
+        }
     }
 
     @ObservationIgnored var onSelect: ((SettingsPane) -> Void)?

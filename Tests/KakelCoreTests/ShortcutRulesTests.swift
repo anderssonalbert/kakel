@@ -50,6 +50,13 @@ struct ShortcutRulesTests {
         #expect(ShortcutRules.duplicates(in: assigned) == [[.maximize, .almostMaximize]])
     }
 
+    @Test("The menu warning names the actions that share a shortcut")
+    func warningText() {
+        #expect(ShortcutRules.warning(for: [.leftHalf, .maximize]) == "Left Half and Maximize share a shortcut")
+        #expect(ShortcutRules.warning(for: [.leftHalf, .maximize, .center])
+            == "Left Half, Maximize and Center share a shortcut")
+    }
+
     @Test("Caps Lock and other extra bits do not hide a duplicate")
     func extraBitsIgnored() {
         let withCapsLock = KeyCombo(keyCode: KeyCode.upArrow, modifiers: ctrl | opt | 1024)

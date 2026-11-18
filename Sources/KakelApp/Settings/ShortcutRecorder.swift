@@ -2,14 +2,14 @@
 
 import AppKit
 import KakelCore
-import KeyboardShortcuts
 
 /// Records a new shortcut for one action at a time (D20): click the field, press the keys.
 ///
-/// While recording, all of Kakel's hotkeys are off, so pressing an existing
-/// shortcut does not move a window. Key presses are read with a local event
-/// monitor, which only sees events sent to Kakel's own windows. Escape, or
-/// Delete without modifiers, cancels.
+/// While recording, all of Kakel's hotkeys are off (`HotkeyGate`), so pressing an
+/// existing shortcut does not move a window. Key presses are read with a local
+/// event monitor, which only sees events sent to Kakel's own windows. Escape, or
+/// Delete without modifiers, cancels. So does leaving the settings window or
+/// switching to another app, so the hotkeys never stay off by accident.
 ///
 /// Before saving, the recorder checks `ShortcutRules` (key rules and duplicates
 /// between Kakel's actions) and refuses shortcuts that macOS already uses.
@@ -21,16 +21,14 @@ final class ShortcutRecorder {
     private(set) var liveModifiers = ""
     /// The latest refusal, shown under the action's row.
     private(set) var error: (action: WindowAction, message: String)?
-    /// Bumped after every change, so the page shows the new shortcuts.
-    private(set) var revision = 0
+    /// The current shortcut of each action, read again after every change.
+    private(set) var current: [WindowAction: KeyCombo] = Shortcuts.assigned
+
+    /// The settings window. Recording stops when it stops being the key window.
+    @ObservationIgnored weak var window: NSWindow?
 
     @ObservationIgnored private var monitor: Any?
-    @ObservationIgnored private var resignObserver: NSObjectProtocol?
-
-    private enum Key {
-        static let escape: UInt16 = 53
-        static let delete: UInt16 = 51
-    }
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     func toggle(_ action: WindowAction) {
         if recording == action { cancel() } else { start(action) }
@@ -41,18 +39,23 @@ final class ShortcutRecorder {
         recording = action
         error = nil
         liveModifiers = ""
-        KeyboardShortcuts.isEnabled = false
+        HotkeyGate.setRecording(true)
 
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
             guard let self else { return event }
             return self.handle(event)
         }
-        // Stop when the settings window loses focus, so no half-recorded state is left behind.
-        resignObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didResignKeyNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.cancel() }
-        }
+        // Stop when the settings window loses focus or Kakel stops being the
+        // active app, so no half-recorded state is left behind.
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.cancel() }
+            },
+            center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.cancel() }
+            },
+        ]
     }
 
     func cancel() {
@@ -63,25 +66,23 @@ final class ShortcutRecorder {
             NSEvent.removeMonitor(monitor)
             self.monitor = nil
         }
-        if let resignObserver {
-            NotificationCenter.default.removeObserver(resignObserver)
-            self.resignObserver = nil
-        }
-        KeyboardShortcuts.isEnabled = true
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        HotkeyGate.setRecording(false)
     }
 
     func clear(_ action: WindowAction) {
         cancel()
         Shortcuts.set(nil, for: action)
         error = nil
-        revision += 1
+        current = Shortcuts.assigned
     }
 
     func restoreDefaults() {
         cancel()
         Shortcuts.resetAll()
         error = nil
-        revision += 1
+        current = Shortcuts.assigned
     }
 
     /// Returns `nil` for every key it handles, so the keys do not reach other controls.
@@ -93,12 +94,13 @@ final class ShortcutRecorder {
             liveModifiers = ShortcutFormat.modifierSymbols(modifiers)
             return event
         }
-        if modifiers == 0 && (event.keyCode == Key.escape || event.keyCode == Key.delete) {
+        let keyCode = UInt32(event.keyCode)
+        if modifiers == 0 && (keyCode == KeyCode.escape || keyCode == KeyCode.delete) {
             cancel()
             return nil
         }
 
-        let combo = KeyCombo(keyCode: UInt32(event.keyCode), modifiers: modifiers)
+        let combo = KeyCombo(keyCode: keyCode, modifiers: modifiers)
         if let problem = ShortcutRules.problem(combo, for: action, assigned: Shortcuts.assigned) {
             // Keep recording, so the user can try another combination at once.
             error = (action, problem.message)
@@ -112,7 +114,7 @@ final class ShortcutRecorder {
         cancel()
         Shortcuts.set(combo, for: action)
         error = nil
-        revision += 1
+        current = Shortcuts.assigned
         return nil
     }
 }

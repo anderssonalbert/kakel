@@ -68,21 +68,11 @@ enum Shortcuts {
     }
 
     nonisolated static func modifierFlags(_ carbon: UInt32) -> NSEvent.ModifierFlags {
-        var flags: NSEvent.ModifierFlags = []
-        if carbon & KeyModifier.command != 0 { flags.insert(.command) }
-        if carbon & KeyModifier.shift != 0 { flags.insert(.shift) }
-        if carbon & KeyModifier.option != 0 { flags.insert(.option) }
-        if carbon & KeyModifier.control != 0 { flags.insert(.control) }
-        return flags
+        NSEvent.ModifierFlags(rawValue: KeyModifier.cocoa(fromCarbon: carbon))
     }
 
     nonisolated static func carbonModifiers(_ flags: NSEvent.ModifierFlags) -> UInt32 {
-        var mask: UInt32 = 0
-        if flags.contains(.command) { mask |= KeyModifier.command }
-        if flags.contains(.shift) { mask |= KeyModifier.shift }
-        if flags.contains(.option) { mask |= KeyModifier.option }
-        if flags.contains(.control) { mask |= KeyModifier.control }
-        return mask
+        KeyModifier.carbon(fromCocoa: flags.rawValue)
     }
 
     /// The display text, for example "⌃⌥U", with the letter from the current layout.

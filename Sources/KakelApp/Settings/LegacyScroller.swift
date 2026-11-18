@@ -17,7 +17,9 @@ extension View {
 
 private struct LegacyScrollerSetter: NSViewRepresentable {
     func makeNSView(context: Context) -> LegacyScrollerView { LegacyScrollerView() }
-    func updateNSView(_ view: LegacyScrollerView, context: Context) { view.scheduleApply() }
+    /// Nothing to do on SwiftUI updates: the style is set when the view joins its
+    /// window and when the system scroller preference changes.
+    func updateNSView(_ view: LegacyScrollerView, context: Context) {}
 }
 
 /// Finds every scroll view in its window and switches it to legacy scrollers.

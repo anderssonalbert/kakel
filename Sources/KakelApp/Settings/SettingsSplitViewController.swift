@@ -17,13 +17,6 @@ final class SettingsSplitViewController: NSSplitViewController {
     init(sidebar: NSViewController, detail: NSViewController, sidebarWidth: CGFloat, detailMinWidth: CGFloat) {
         super.init(nibName: nil, bundle: nil)
 
-        if let hosting = sidebar as? NSHostingController<SettingsSidebar> {
-            hosting.sizingOptions = []
-        }
-        if let hosting = detail as? NSHostingController<SettingsDetail> {
-            hosting.sizingOptions = []
-        }
-
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
         sidebarItem.canCollapse = false
         sidebarItem.minimumThickness = sidebarWidth

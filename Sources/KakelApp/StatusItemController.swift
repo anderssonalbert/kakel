@@ -1,6 +1,5 @@
 import AppKit
 import KakelCore
-import KeyboardShortcuts
 
 /// The menu bar icon and its menu (DECISIONS D2). A left click opens the menu.
 ///
@@ -50,11 +49,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     func menuWillOpen(_ menu: NSMenu) {
-        KeyboardShortcuts.isEnabled = false
+        HotkeyGate.setMenuOpen(true)
     }
 
     func menuDidClose(_ menu: NSMenu) {
-        KeyboardShortcuts.isEnabled = true
+        HotkeyGate.setMenuOpen(false)
     }
 
     /// Builds the menu again. An open menu shows the change at once.

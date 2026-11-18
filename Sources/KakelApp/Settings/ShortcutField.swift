@@ -6,6 +6,8 @@ import SwiftUI
 /// The clickable shortcut field, as in most Mac apps.
 struct ShortcutField: View {
     let action: WindowAction
+    /// The action's shortcut, from `ShortcutRecorder.current`.
+    let current: KeyCombo?
     let recorder: ShortcutRecorder
 
     var body: some View {
@@ -28,11 +30,6 @@ struct ShortcutField: View {
     }
 
     private var isRecording: Bool { recorder.recording == action }
-
-    private var current: KeyCombo? {
-        _ = recorder.revision
-        return Shortcuts.current(action)
-    }
 
     private var label: String {
         if isRecording {

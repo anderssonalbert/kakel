@@ -20,9 +20,14 @@ final class SettingsWindowController {
 
     init() {
         let sidebarWidth = Self.measureSidebarWidth()
+        let sidebar = NSHostingController(rootView: SettingsSidebar(navigation: navigation))
+        let detail = NSHostingController(rootView: SettingsDetail(navigation: navigation, recorder: recorder))
+        // The split view sets the sizes. The hosting controllers must not resize the window.
+        sidebar.sizingOptions = []
+        detail.sizingOptions = []
         let split = SettingsSplitViewController(
-            sidebar: NSHostingController(rootView: SettingsSidebar(navigation: navigation)),
-            detail: NSHostingController(rootView: SettingsDetail(navigation: navigation, recorder: recorder)),
+            sidebar: sidebar,
+            detail: detail,
             sidebarWidth: sidebarWidth,
             detailMinWidth: Self.detailMinWidth
         )
@@ -38,6 +43,7 @@ final class SettingsWindowController {
         window.setContentSize(NSSize(width: sidebarWidth + Self.detailMinWidth + 40, height: Self.height))
         window.center()
         window.setFrameAutosaveName("KakelSettings")
+        recorder.window = window
 
         navigation.onSelect = { [weak self] pane in
             guard let self else { return }

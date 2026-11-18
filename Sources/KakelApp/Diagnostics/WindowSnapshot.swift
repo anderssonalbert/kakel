@@ -35,8 +35,9 @@ enum WindowSnapshot {
             return Log.write(.snapshotFailed(page: pageToken))
         }
         view.cacheDisplay(in: view.bounds, to: bitmap)
+        // Milliseconds, so two snapshots in one second do not overwrite each other.
         let stamp = Date().formatted(.verbatim(
-            "\(year: .defaultDigits)\(month: .twoDigits)\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)",
+            "\(year: .defaultDigits)\(month: .twoDigits)\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)\(secondFraction: .fractional(3))",
             timeZone: .current, calendar: .current))
         let name = "\(stamp)-\(page).png"
         do {

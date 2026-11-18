@@ -7,10 +7,11 @@ struct ShortcutRow: View {
     let recorder: ShortcutRecorder
 
     var body: some View {
+        let current = recorder.current[action]
         VStack(alignment: .trailing, spacing: 4) {
             SettingRow(title: action.title) {
                 HStack(spacing: 6) {
-                    ShortcutField(action: action, recorder: recorder)
+                    ShortcutField(action: action, current: current, recorder: recorder)
                     Button { recorder.clear(action) } label: {
                         Image(systemName: "xmark.circle.fill")
                             .symbolRenderingMode(.hierarchical)
@@ -29,10 +30,5 @@ struct ShortcutRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private var current: KeyCombo? {
-        _ = recorder.revision
-        return Shortcuts.current(action)
     }
 }

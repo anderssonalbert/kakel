@@ -48,9 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// One menu line per shortcut that two or more actions share (PLAN Phase 4).
     private static func duplicateWarnings() -> [String] {
-        ShortcutRules.duplicates(in: Shortcuts.assigned).map { group in
-            group.map(\.title).joined(separator: " and ") + " share a shortcut"
-        }
+        ShortcutRules.duplicates(in: Shortcuts.assigned).map(ShortcutRules.warning)
     }
 
     private func logDuplicateShortcuts() {
