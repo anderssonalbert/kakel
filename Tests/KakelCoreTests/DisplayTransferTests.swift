@@ -203,8 +203,8 @@ struct DisplayMoveTests {
 
     private func move(_ action: WindowAction, _ window: CGRect, from screen: ScreenInfo,
                       gap: CGFloat = 0) -> CGRect? {
-        LayoutEngine.calculate(action: action, windowFrame: window, screen: screen, allScreens: screens,
-                               settings: LayoutSettings(gapSize: gap))
+        LayoutEngine.place(action: action, windowFrame: window, screen: screen, allScreens: screens,
+                               settings: LayoutSettings(gapSize: gap), last: nil)?.rect
     }
 
     @Test("A left-half window lands on the left half of the other display")
@@ -227,9 +227,9 @@ struct DisplayMoveTests {
 
     @Test("With one display, a display move does nothing")
     func oneDisplay() {
-        let result = LayoutEngine.calculate(action: .nextDisplay, windowFrame: rect(0, 0, 100, 100),
+        let result = LayoutEngine.place(action: .nextDisplay, windowFrame: rect(0, 0, 100, 100),
                                             screen: TestScreens.small, allScreens: [TestScreens.small],
-                                            settings: .standard)
+                                            settings: .standard, last: nil)?.rect
         #expect(result == nil)
     }
 }

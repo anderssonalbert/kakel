@@ -37,6 +37,13 @@ struct WindowHistoryTests {
         #expect(history.restoreFrame(1) == movedByHand)
     }
 
+    @Test("Looking up the last action of a window Kakel never moved saves nothing, so Restore still beeps")
+    func lookupSavesNothing() {
+        var history = WindowHistory<Int>()
+        #expect(history.lastAction(1, currentFrame: original) == nil)
+        #expect(history.restoreFrame(1) == nil)
+    }
+
     @Test("Restore on a window Kakel never moved gives nothing")
     func unknownWindow() {
         var history = WindowHistory<Int>()

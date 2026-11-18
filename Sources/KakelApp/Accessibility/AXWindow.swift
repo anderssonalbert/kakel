@@ -163,16 +163,16 @@ final class AXWindow {
         return AXValueGetValue(axValue, type, pointer) ? pointer.pointee : nil
     }
 
-    /// The system-wide focused element's window, if that window belongs to `pid`.
+    /// The system-wide focused element's window, if it belongs to `pid`. Kakel checks
+    /// the element's process first, so it reads nothing more from another app.
     private static func systemWideFocusedWindow(pid: pid_t) -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
         guard let focused = asElement(copy(systemWide, kAXFocusedUIElementAttribute).value) else { return nil }
-        let window = copy(focused, kAXRoleAttribute).value as? String == kAXWindowRole
-            ? focused
-            : asElement(copy(focused, kAXWindowAttribute).value)
-        guard let window else { return nil }
-        var windowPID: pid_t = 0
-        guard AXUIElementGetPid(window, &windowPID) == .success, windowPID == pid else { return nil }
-        return window
+        var focusedPID: pid_t = 0
+        guard AXUIElementGetPid(focused, &focusedPID) == .success, focusedPID == pid else { return nil }
+        if copy(focused, kAXRoleAttribute).value as? String == kAXWindowRole {
+            return focused
+        }
+        return asElement(copy(focused, kAXWindowAttribute).value)
     }
 }

@@ -27,7 +27,7 @@ struct LogEventTests {
     func cycled() {
         var moved = report(resulting: rect(0, 38, 756, 944))
         moved.layout = .leftHalf
-        moved.cycleSize = "⅔"
+        moved.cycleSize = .twoThirds
         #expect(LogEvent.action(moved).message.hasPrefix("leftHalf ⅔ app com.apple.finder"))
         var third = report(resulting: rect(0, 38, 756, 944))
         third.action = .firstThird

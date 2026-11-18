@@ -9,8 +9,9 @@ import CoreGraphics
 
 /// Where each action puts a window (DECISIONS section 3). Pure math, Cocoa coordinates.
 public enum LayoutEngine {
-    /// The new window frame for a first press, with gaps applied where the action
-    /// uses them. Same as `place(…, last: nil)`.
+    /// The new window frame and the shape used, with gaps applied where the action
+    /// uses them. `last` is Kakel's last action on this window
+    /// (`WindowHistory.lastAction`); a repeated press cycles (D14, `RepeatCycle`).
     ///
     /// - Parameters:
     ///   - windowFrame: the window's current frame.
@@ -18,14 +19,6 @@ public enum LayoutEngine {
     ///   - allScreens: every screen, for Next and Previous Display.
     /// - Returns: `nil` for Restore (the app reads `WindowHistory`), and for a
     ///   display move when there is no other screen.
-    public static func calculate(action: WindowAction, windowFrame: CGRect, screen: ScreenInfo,
-                                 allScreens: [ScreenInfo], settings: LayoutSettings) -> CGRect? {
-        place(action: action, windowFrame: windowFrame, screen: screen, allScreens: allScreens,
-              settings: settings, last: nil)?.rect
-    }
-
-    /// The new window frame and the shape used. `last` is Kakel's last action on this
-    /// window (`WindowHistory.willApply`); a repeated press cycles (D14, `RepeatCycle`).
     public static func place(action: WindowAction, windowFrame: CGRect, screen: ScreenInfo,
                              allScreens: [ScreenInfo], settings: LayoutSettings,
                              last: LastAction?) -> Placement? {
@@ -50,10 +43,10 @@ public enum LayoutEngine {
              .maximize:
             let landscape = visible.width > visible.height
             let step = RepeatCycle.next(for: action, last: last)
-            let rect = snapRect(for: step.layout, in: visible, landscape: landscape, fraction: step.fraction)
+            let rect = snapRect(for: step.layout, in: visible, landscape: landscape, fraction: step.size.fraction)
             let withGaps = Gaps.apply(rect, sharedEdges: step.layout.gapSharedEdges(landscape: landscape),
                                       gap: settings.gapSize)
-            return Placement(rect: withGaps, layout: step.layout, fraction: step.fraction)
+            return Placement(rect: withGaps, layout: step.layout, size: step.size)
         }
     }
 

@@ -41,9 +41,10 @@ final class ActionExecutor {
             return skip(action, appID, .noScreen)
         }
 
+        let resizable = window.isResizable
         let target: CGRect
         let layout: WindowAction
-        var fraction = RepeatCycle.sizes[0]
+        var size = CycleSize.half
         if action == .restore {
             guard let saved = history.restoreFrame(window.element) else {
                 return skip(action, appID, .noRestoreFrame)
@@ -51,26 +52,30 @@ final class ActionExecutor {
             target = saved
             layout = action
         } else {
-            let last = history.willApply(window.element, currentFrame: current)
+            // A fixed-size window does not cycle: only its position could change,
+            // so a repeat would just slide it sideways.
+            let last = resizable ? history.lastAction(window.element, currentFrame: current) : nil
             guard let placement = LayoutEngine.place(
                 action: action, windowFrame: Coordinates.flip(current, primaryMaxY: primaryMaxY),
                 screen: screen, allScreens: screens, settings: settings, last: last) else {
                 return skip(action, appID, .noOtherDisplay)
             }
+            // Only now, so a skipped action leaves the history alone.
+            history.willApply(window.element, currentFrame: current)
             target = Coordinates.flip(placement.rect, primaryMaxY: primaryMaxY)
             layout = placement.layout
-            fraction = placement.fraction
+            size = placement.size
         }
 
         // The display the window was meant for, for the clamp and the log (D6). A frame on
         // no screen (Restore can bring one back) counts as staying on the current display.
         let landing = ScreenMath.screenOverlapping(Coordinates.flip(target, primaryMaxY: primaryMaxY), in: screens)
         let targetScreen = landing ?? screen
-        let move = Move(action: action, layout: layout, cycleSize: RepeatCycle.sizeName(fraction),
+        let move = Move(action: action, layout: layout, cycleSize: size,
                         window: window, current: current, target: target,
                         visible: Coordinates.flip(targetScreen.visibleFrame, primaryMaxY: primaryMaxY),
                         sourceScreen: targetScreen.frame != screen.frame ? screen : nil,
-                        resizable: window.isResizable, gap: settings.gapSize)
+                        resizable: resizable, gap: settings.gapSize)
 
         switch window.withEnhancedUIOff({ write(move) }) {
         case nil:
@@ -96,8 +101,8 @@ final class ActionExecutor {
         let action: WindowAction
         /// The shape used: `action`, or the one a repeat cycled to.
         let layout: WindowAction
-        /// "⅔" or "⅓" for a cycled half or corner, for the log.
-        let cycleSize: String?
+        /// The size step of a half or corner, for the log.
+        let cycleSize: CycleSize
         let window: AXWindow
         let current: CGRect
         let target: CGRect
@@ -165,13 +170,17 @@ final class ActionExecutor {
             clamped = true
         }
         if move.action != .restore, let final {
-            history.didApply(move.window.element, resultingFrame: final, pressed: move.action, layout: move.layout)
+            // A refused write did not reach the step, so it does not count as a press.
+            if !writeFailed {
+                history.didApply(move.window.element, resultingFrame: final, pressed: move.action, layout: move.layout)
+            }
         }
         Log.write(.action(ActionReport(action: move.action, bundleID: move.window.bundleID,
                                        visibleFrame: move.visible, current: move.current,
                                        calculated: move.target, resulting: final,
                                        clamped: clamped, retries: retries,
-                                       layout: move.layout, cycleSize: move.cycleSize)))
+                                       layout: move.layout != move.action ? move.layout : nil,
+                                       cycleSize: move.cycleSize)))
     }
 
     private func skip(_ action: WindowAction, _ bundleID: LogToken, _ reason: SkipReason) {

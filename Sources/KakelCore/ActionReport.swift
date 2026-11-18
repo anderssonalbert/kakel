@@ -15,14 +15,14 @@ public struct ActionReport: Sendable, Equatable {
     public var clamped: Bool
     /// How many times Kakel wrote the frame again after a move to another display (D6).
     public var retries: Int
-    /// The shape a repeat cycled to, when it differs from `action` (D14).
+    /// The shape a repeat cycled to. `nil` when it is `action` itself (D14).
     public var layout: WindowAction?
-    /// The size share of a cycled half or corner: ⅔ or ⅓. `nil` for ½ and other actions.
-    public var cycleSize: String?
+    /// The size step of a cycled half or corner. `nil` or `.half` for the normal size.
+    public var cycleSize: CycleSize?
 
     public init(action: WindowAction, bundleID: LogToken, visibleFrame: CGRect, current: CGRect,
                 calculated: CGRect, resulting: CGRect?, clamped: Bool, retries: Int = 0,
-                layout: WindowAction? = nil, cycleSize: String? = nil) {
+                layout: WindowAction? = nil, cycleSize: CycleSize? = nil) {
         self.action = action
         self.bundleID = bundleID
         self.visibleFrame = visibleFrame

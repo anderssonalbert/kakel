@@ -8,8 +8,8 @@ struct GapTests {
 
     private func layout(_ action: WindowAction, settings: LayoutSettings,
                         screen: ScreenInfo = TestScreens.small) -> CGRect? {
-        LayoutEngine.calculate(action: action, windowFrame: rect(100, 100, 400, 300), screen: screen,
-                               allScreens: [screen], settings: settings)
+        LayoutEngine.place(action: action, windowFrame: rect(100, 100, 400, 300), screen: screen,
+                               allScreens: [screen], settings: settings, last: nil)?.rect
     }
 
     @Test("With the gap set to 0, windows fill their area edge to edge", arguments: WindowAction.allCases)

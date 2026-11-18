@@ -81,7 +81,7 @@ Press the same shortcut again to cycle:
 * **First Third:** center third, then last third, then back. **Last Third** goes the other way.
 * **First Two Thirds** and **Last Two Thirds:** switch to the other side.
 
-A window you move by hand, or with Restore, starts over at the first size.
+A window you move by hand, or with Restore, starts over at the first size. A window that cannot be resized, such as Calculator, does not cycle.
 
 Restore puts the window back where it was before the first Kakel action. Kakel forgets this when it quits.
 
@@ -108,17 +108,29 @@ Kakel is signed with your Apple Development certificate, with the hardened runti
 
 ### Why does Kakel need the Accessibility permission?
 
-macOS blocks an app from reading or changing another app's windows unless it has the Accessibility permission. Kakel makes exactly these Accessibility calls, and only on the app in front when you press a shortcut or choose an action:
+macOS blocks an app from reading or changing another app's windows unless it has the Accessibility permission. Kakel uses the permission only when you press a shortcut or choose an action. It then works on the app in front. It makes exactly these Accessibility calls:
 
-1. **Find the front window.** Read the app's focused window (`AXFocusedWindow`). If there is none, read its first window (`AXWindows`). If that fails too, read the focused element (`AXFocusedUIElement`) and take its window (`AXWindow`), but only when it belongs to the same app (`AXUIElementGetPid`).
-2. **Check the window.** Read its role (`AXRole`), to skip sheets such as a Save dialog. Ask whether its size can change (`AXSize` settable), to leave fixed-size windows such as Calculator at their size.
-3. **Read where it is.** Read its position (`AXPosition`) and size (`AXSize`).
-4. **Move it.** Write its size, then its position, then its size again. Read the frame back, to check it and to log it.
-5. **Turn off Enhanced UI during the move.** Read the app's `AXEnhancedUserInterface`. If it is on, turn it off for the move and back on after it. Apps with it on move slowly or ignore the move. In Chromium browsers, Kakel leaves it off, unless VoiceOver or Switch Control is on.
+1. **Find the front window.**
+   * Read the app's focused window (`AXFocusedWindow`).
+   * If there is none, read the app's first window (`AXWindows`).
+   * If that fails too, ask macOS which element has focus (`AXFocusedUIElement`). Check that it belongs to the front app (`AXUIElementGetPid`). Only then read its role (`AXRole`) and its window (`AXWindow`).
+2. **Check the window.**
+   * Read its role (`AXRole`). Kakel skips sheets, such as a Save dialog.
+   * Ask whether its size can change (`AXSize` settable). Kakel moves a fixed-size window, such as Calculator, without resizing it.
+3. **Read where it is:** its position (`AXPosition`) and size (`AXSize`).
+4. **Move it.** Write its size, then its position, then its size again. Then read the frame back, to check it and to log it.
+5. **Turn off Enhanced UI during the move.**
+   * Read the app's `AXEnhancedUserInterface`. Apps with it on move slowly or ignore the move.
+   * If it is on, turn it off for the move, and back on after it.
+   * Chromium browsers keep it off, unless VoiceOver or Switch Control is on.
 
-Kakel also checks whether it has the permission, with `AXIsProcessTrusted`: every 0.5 s while it waits for it, then every 5 s. It limits each call to 1 s (`AXUIElementSetMessagingTimeout`), so an app that hangs cannot freeze Kakel.
+Kakel also makes these calls about itself:
 
-Kakel does not read window titles, text or any other content of other apps. It does not send key presses or clicks, and it does not watch your keyboard. The global shortcuts do not need the permission: KeyboardShortcuts registers them with Carbon's `RegisterEventHotKey`, which any app may use.
+* At launch, `AXIsProcessTrustedWithOptions` asks macOS to show its permission prompt, when Kakel does not have the permission yet.
+* `AXIsProcessTrusted` checks the permission: every 0.5 s while Kakel waits for it, then every 5 s.
+* `AXUIElementSetMessagingTimeout` limits each call to 1 s. An app that hangs cannot freeze Kakel.
+
+Kakel does not read window titles, text or any other content of other apps. It does not send key presses or clicks. It does not watch your keyboard. The global shortcuts do not need the permission. KeyboardShortcuts registers them with Carbon's `RegisterEventHotKey`, which any app may use.
 
 ### A shortcut does nothing.
 

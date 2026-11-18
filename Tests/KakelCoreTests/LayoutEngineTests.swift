@@ -8,8 +8,8 @@ struct LayoutEngineTests {
 
     private func layout(_ action: WindowAction, on screen: ScreenInfo,
                         window: CGRect? = nil, settings: LayoutSettings = .standard) -> CGRect? {
-        LayoutEngine.calculate(action: action, windowFrame: window ?? self.window, screen: screen,
-                               allScreens: [screen], settings: settings)
+        LayoutEngine.place(action: action, windowFrame: window ?? self.window, screen: screen,
+                               allScreens: [screen], settings: settings, last: nil)?.rect
     }
 
     /// Expected rects on the 1440×876 visible frame. Every action is listed.
@@ -128,8 +128,8 @@ struct LayoutEngineTests {
 /// Center keeps the window's size unless it does not fit.
 struct CenterTests {
     private func center(_ window: CGRect) -> CGRect? {
-        LayoutEngine.calculate(action: .center, windowFrame: window, screen: TestScreens.small,
-                               allScreens: [TestScreens.small], settings: .standard)
+        LayoutEngine.place(action: .center, windowFrame: window, screen: TestScreens.small,
+                               allScreens: [TestScreens.small], settings: .standard, last: nil)?.rect
     }
 
     @Test("A small window keeps its size and lands in the middle")

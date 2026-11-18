@@ -60,7 +60,7 @@ public enum LogEvent: Sendable, Equatable {
         case let .action(report):
             var line = report.action.rawValue
             if let layout = report.layout, layout != report.action { line += " → \(layout.rawValue)" }
-            if let size = report.cycleSize { line += " \(size)" }
+            if let label = report.cycleSize?.label { line += " \(label)" }
             line += " app \(report.bundleID)"
             line += " visible \(Self.format(report.visibleFrame))"
             line += " current \(Self.format(report.current))"

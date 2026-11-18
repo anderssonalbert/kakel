@@ -12,9 +12,10 @@ struct RepeatCycleTests {
         var settings = LayoutSettings.standard
 
         mutating func press(_ action: WindowAction) -> CGRect {
-            let last = history.willApply(1, currentFrame: frame)
+            let last = history.lastAction(1, currentFrame: frame)
             let placement = LayoutEngine.place(action: action, windowFrame: frame, screen: TestScreens.small,
                                                allScreens: [TestScreens.small], settings: settings, last: last)!
+            history.willApply(1, currentFrame: frame)
             frame = placement.rect
             history.didApply(1, resultingFrame: frame, pressed: action, layout: placement.layout)
             return frame
@@ -95,6 +96,14 @@ struct RepeatCycleTests {
         _ = desk.press(.leftHalf)
         desk.frame = rect(50, 50, 700, 800)
         #expect(desk.press(.leftHalf) == rect(0, 0, 720, 876))
+    }
+
+    @Test("An app that rounds its frame by half a point keeps cycling")
+    func roundingKeepsCycling() {
+        var desk = Desk()
+        _ = desk.press(.leftHalf)
+        desk.frame = rect(0, 0.5, 720, 875.5)
+        #expect(desk.press(.leftHalf) == rect(0, 0, 960, 876))
     }
 
     @Test("After Restore, the next press starts over at ½")

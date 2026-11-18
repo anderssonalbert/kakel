@@ -80,9 +80,9 @@ Other:
 
 **Build:**
 - `WindowAction`: 19 cases with stable raw strings (`"leftHalf"`). These become the KeyboardShortcuts names. Default shortcut data per case (DECISIONS section 3).
-- `LayoutEngine.calculate(action:windowFrame:screen:allScreens:settings:) -> CGRect?` in Cocoa coordinates. `nil` for Restore, and for display moves with one screen.
+- `LayoutEngine.place(action:windowFrame:screen:allScreens:settings:last:) -> Placement?` in Cocoa coordinates (named `calculate` until Phase 7, when `last:` was added for cycling). `nil` for Restore, and for display moves with one screen.
 - `Gaps`, `Coordinates`, `ScreenMath`, `DisplayTransfer`, `Clamp` (DECISIONS section 8).
-- `RestoreHistory<Key: Hashable>` (now `WindowHistory`): `willApply(key, currentFrame)`, `didApply(key, resultingFrame)`, `restoreFrame(key)` (D13).
+- `RestoreHistory<Key: Hashable>` (now `WindowHistory`): `willApply(key, currentFrame)`, `didApply(key, resultingFrame)`, `restoreFrame(key)` (D13). Since Phase 7 also `lastAction(key, currentFrame)`, and `didApply` takes the pressed action and the shape used (D14).
 - `ShortcutRules`: duplicates across actions, plus Clip's key rules (D23).
 
 **Tests:**

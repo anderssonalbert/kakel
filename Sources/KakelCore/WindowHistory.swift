@@ -30,14 +30,19 @@ public struct WindowHistory<Key: Hashable> {
         self.limit = max(1, limit)
     }
 
-    /// Call before an action moves the window. Saves `currentFrame` as the restore
-    /// frame when the window has none yet, or when it moved since Kakel last placed it.
-    ///
-    /// - Returns: Kakel's last action on this window, or `nil` when there is none or
-    ///   the window moved since. A moved window starts cycling over.
-    @discardableResult
-    public mutating func willApply(_ key: Key, currentFrame: CGRect) -> LastAction? {
-        let movedByOthers = placed[key]?.frame != currentFrame
+    /// Kakel's last action on this window, or `nil` when there is none or the window
+    /// moved since. Changes nothing, so a skipped action leaves the history alone.
+    /// A moved window starts cycling over.
+    public func lastAction(_ key: Key, currentFrame: CGRect) -> LastAction? {
+        guard let placed = placed[key], Self.isSame(placed.frame, currentFrame) else { return nil }
+        return placed.last
+    }
+
+    /// Call before an action moves the window, once the action will run. Saves
+    /// `currentFrame` as the restore frame when the window has none yet, or when it
+    /// moved since Kakel last placed it.
+    public mutating func willApply(_ key: Key, currentFrame: CGRect) {
+        let movedByOthers = placed[key].map { !Self.isSame($0.frame, currentFrame) } ?? true
         if movedByOthers {
             placed[key] = nil
         }
@@ -48,7 +53,13 @@ public struct WindowHistory<Key: Hashable> {
         if restoreFrames[key] == nil || movedByOthers {
             restoreFrames[key] = currentFrame
         }
-        return placed[key]?.last
+    }
+
+    /// The same frame within `Tolerance.frame`, so an app that rounds its frame by a
+    /// point still counts as not moved.
+    private static func isSame(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+        abs(lhs.minX - rhs.minX) <= Tolerance.frame && abs(lhs.minY - rhs.minY) <= Tolerance.frame
+            && abs(lhs.width - rhs.width) <= Tolerance.frame && abs(lhs.height - rhs.height) <= Tolerance.frame
     }
 
     /// Call after an action, with the frame read back from the window. `pressed` is
