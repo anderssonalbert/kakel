@@ -8,7 +8,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 - Phase 0: code done. `make test` passes (1 placeholder test). `make verify` passes 15 of 15.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
-- Phase 0 is **not closed**. Open: the resource bundle test (manual, the user). See "Manual test checklist", Phase 0.
+- **Phase 0 is closed (2026-11-18).** All automated and manual checks pass. Next: Phase 1, after the author's go. See "Manual test checklist", Phase 0.
 - `/code-review high` on Phase 0: 10 findings plus 1 extra. 10 are fixed. 1 waits for Phase 3. See "Phase 0 code review".
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
 
@@ -41,7 +41,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 | Phase | Code | Automated checks | Manual checks |
 |---|---|---|---|
 | A | Done | Not applicable | Done, except step 11 (before Phase 3) |
-| 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | Open. R17 blocked. |
+| 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 
 Commits: Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -71,7 +71,7 @@ The user runs each launch. The agent then reads `make logs`.
 - [x] `make install`: Kakel's icon (`square.grid.2x2`) is in the menu bar. No Dock icon. **Pass (the user, 2026-11-18).**
 - [x] "Quit Kakel" quits it. **Pass (the user, 2026-11-18).**
 - [x] `make logs` shows the launch line with the bundle ID in plain text. **Pass (agent, 2026-11-18):** `launch: bundle local.boalbert.kakel, version 0.1.0 (1)`, then `quit`.
-- [ ] Resource bundle test: `make install`, then `swift package clean`, then open Kakel again. It starts and does not crash. Phase 4 repeats it with Settings → Shortcuts.
+- [x] Resource bundle test: `make install`, then `swift package clean`, then open Kakel again. It starts and does not crash. **Pass (the user, 2026-11-18):** opened and quit twice. The log shows two launch and quit pairs with the new build (no "resource bundle check" line). Phase 4 repeats it with Settings → Shortcuts.
 - [x] Rebuild test: change one line, rebuild. **Pass (agent, 2026-11-18, `build/Kakel.app`):** the binary hash changed, the designated requirement stayed the same, and it has no `cdhash`. The change was reverted. Phase 2 confirms that the Accessibility permission survives `make install`.
 
 ## Sandbox test (R19, DECISIONS section 6)
