@@ -42,9 +42,9 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 |---|---|---|---|
 | A | Done | Not applicable | Done, except step 11 (before Phase 3) |
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
-| 1 | Done | `make test` 85/85, `make verify` 16/16 (2026-11-18) | None needed |
+| 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 
-Commits: Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
+Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
 ## Phase 0 code review (2026-11-18)
 
@@ -106,7 +106,27 @@ Other results from Phase A:
 - `KeyCombo` holds Carbon key codes and modifier masks, so `ShortcutRules` stays pure. The app converts from `KeyboardShortcuts.Shortcut.carbonKeyCode` and `carbonModifiers`.
 - `ShortcutRules.problem` names the other action ("Left Half already uses this shortcut."). Phase 4's recorder shows that message.
 - Shortcut display text (Clip's `HotKeyFormat`) is left for Phase 4, when the recorder needs it.
-- `verify.sh` has a new check: `KakelCore` imports no AppKit, Cocoa or SwiftUI.
+- `verify.sh` has a new check: `KakelCore` imports no AppKit, Cocoa, SwiftUI or Carbon.
+- `Clamp` differs from Rectangle in one case: a window larger than the screen keeps its top and left edges on the screen, so the title bar stays reachable (review finding 3).
+- `LayoutSettings` pulls values into the settings page's ranges: gap 0–30 pt, Almost Maximize 50–100 %.
+- `RestoreHistory` keeps at most 100 windows and drops the one saved first.
+
+## Phase 1 code review (2026-11-18)
+
+`/code-review high` on `55fcc0f..e94516a`. All 10 findings are fixed.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | `RestoreHistory` required `Sendable` keys, so `AXUIElement` would not compile in Phase 3. | `e8f1cb2` |
+| 2 | A gap larger than half the window gave an infinite frame. | `701ae0f` |
+| 3 | Clamp pushed the title bar of an oversize window above the menu bar. | `aecd0c9` |
+| 4 | The KakelCore import check missed attributes, import kinds and Carbon. | `a1a688b` |
+| 5 | A `default:` branch let a new action compile and maximize the window. | `6f611ca` |
+| 6 | `LayoutSettings` used any value, so ratio 0 gave a 0×0 window. | `26b83e9` |
+| 7 | Restore history grew for as long as Kakel ran. | `64563a5` |
+| 8 | Two files held more than one main type. | `10d6d48` |
+| 9 | Some test names stated code facts, not user outcomes. | `a1af63e` |
+| 10 | Dead API: `KeyCode.f5`, internal `snapRect`, a repeated orientation check. | `6f611ca`, `10d6d48` |
 
 ## Surprises
 
