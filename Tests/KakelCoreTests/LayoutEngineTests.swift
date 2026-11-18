@@ -35,7 +35,7 @@ struct LayoutEngineTests {
         .previousDisplay: nil,
     ]
 
-    @Test("Every action has an expected rect on the small screen")
+    @Test("Every action is checked on the small screen")
     func everyActionIsCovered() {
         #expect(Set(Self.smallScreen.keys) == Set(WindowAction.allCases))
     }

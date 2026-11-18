@@ -16,13 +16,13 @@ struct ShortcutRulesTests {
         })
     }
 
-    @Test("Every default shortcut passes the key rules", arguments: WindowAction.allCases)
+    @Test("No default shortcut blocks typing or a standard app shortcut", arguments: WindowAction.allCases)
     func defaultsAreValid(action: WindowAction) {
         guard let combo = action.defaultShortcut else { return }
         #expect(ShortcutRules.keyProblem(combo) == nil)
     }
 
-    @Test("The default shortcuts have no duplicates")
+    @Test("Each default shortcut runs exactly one action")
     func defaultsAreUnique() {
         #expect(ShortcutRules.duplicates(in: defaults).isEmpty)
     }
@@ -41,7 +41,7 @@ struct ShortcutRulesTests {
         #expect(ShortcutRules.problem(leftHalfKeys, for: .leftHalf, assigned: defaults) == nil)
     }
 
-    @Test("Duplicates are listed per shared shortcut")
+    @Test("The duplicate warning names every action that shares a shortcut")
     func duplicatesAreGrouped() {
         var assigned = defaults
         assigned[.almostMaximize] = assigned[.maximize]
@@ -90,7 +90,7 @@ struct ShortcutRulesTests {
 
 /// The action list stays stable, because its raw values name the stored shortcuts.
 struct WindowActionTests {
-    @Test("There are 19 actions with stable names")
+    @Test("Saved shortcuts stay attached to their actions after an update")
     func stableNames() {
         #expect(WindowAction.allCases.count == 19)
         #expect(WindowAction.leftHalf.rawValue == "leftHalf")
@@ -98,7 +98,7 @@ struct WindowActionTests {
         #expect(Set(WindowAction.allCases.map(\.rawValue)).count == 19)
     }
 
-    @Test("Defaults match Rectangle's recommended set")
+    @Test("A new user gets Rectangle's recommended shortcuts")
     func defaults() {
         let ctrlOpt = KeyModifier.control | KeyModifier.option
         #expect(WindowAction.leftHalf.defaultShortcut == KeyCombo(keyCode: KeyCode.leftArrow, modifiers: ctrlOpt))

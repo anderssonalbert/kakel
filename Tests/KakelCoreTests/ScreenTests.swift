@@ -4,7 +4,7 @@ import Testing
 
 /// Converting between Cocoa and Accessibility coordinates.
 struct CoordinatesTests {
-    @Test("Flipping twice gives the original rect")
+    @Test("A frame converted for the Accessibility API and back lands in the same place")
     func roundTrip() {
         let original = rect(100, 200, 300, 400)
         let flipped = Coordinates.flip(original, primaryMaxY: 982)
@@ -12,7 +12,7 @@ struct CoordinatesTests {
         #expect(Coordinates.flip(flipped, primaryMaxY: 982) == original)
     }
 
-    @Test("A display below the primary one flips to a positive y")
+    @Test("A window on a display below the primary one gets the right Accessibility position")
     func negativeOrigin() {
         let external = TestScreens.external.frame
         let flipped = Coordinates.flip(external, primaryMaxY: 982)
@@ -67,7 +67,7 @@ struct ScreenMathTests {
         #expect(ScreenMath.next(after: above, in: [left, right, above]) == left)
     }
 
-    @Test("One screen has no next or previous screen")
+    @Test("With one display, Next and Previous Display have nowhere to go")
     func oneScreen() {
         #expect(ScreenMath.next(after: left, in: [left]) == nil)
         #expect(ScreenMath.previous(before: left, in: [left]) == nil)

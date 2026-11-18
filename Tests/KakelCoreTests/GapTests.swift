@@ -12,7 +12,7 @@ struct GapTests {
                                allScreens: [screen], settings: settings)
     }
 
-    @Test("Gap 0 changes nothing", arguments: WindowAction.allCases)
+    @Test("With the gap set to 0, windows fill their area edge to edge", arguments: WindowAction.allCases)
     func gapZero(action: WindowAction) {
         #expect(layout(action, settings: LayoutSettings(gapSize: 0)) == layout(action, settings: .standard))
     }
