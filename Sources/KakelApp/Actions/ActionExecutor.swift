@@ -69,9 +69,9 @@ final class ActionExecutor {
         case nil:
             skip(action, appID, .appNotResponding)
         case .timedOut:
-            finish(move, resulting: nil, retries: 0)
-        case .read(let frame):
-            settle(move, resulting: frame, retries: 0, delays: CrossDisplayRetry.delays[...])
+            finish(move, resulting: nil, retries: 0, writeFailed: true)
+        case let .read(frame, failed):
+            settle(move, resulting: frame, retries: 0, writeFailed: failed, delays: CrossDisplayRetry.delays[...])
         }
     }
 
@@ -79,8 +79,9 @@ final class ActionExecutor {
     private enum WriteResult {
         /// The app stopped answering during the write.
         case timedOut
-        /// The frame read back, `nil` when unreadable.
-        case read(CGRect?)
+        /// The frame read back, `nil` when unreadable. `failed` when a write call
+        /// returned an error, for example on a full-screen window.
+        case read(CGRect?, failed: Bool)
     }
 
     /// One action after its target is known.
@@ -102,26 +103,28 @@ final class ActionExecutor {
         let failures = move.window.setFrame(move.target, resizable: move.resizable)
         logFailures(failures, action: move.action, window: move.window)
         if failures.contains(where: { $0.1 == .cannotComplete }) { return .timedOut }
-        return .read(move.window.frame)
+        return .read(move.window.frame, failed: !failures.isEmpty)
     }
 
     /// D6: writes again while macOS has not given the window its frame on the new
     /// display, at once and then after 25 ms. The wait runs on the main queue,
     /// so Kakel does not block. A retry that times out keeps the last good result.
-    private func settle(_ move: Move, resulting: CGRect?, retries: Int, delays: ArraySlice<Double>) {
+    private func settle(_ move: Move, resulting: CGRect?, retries: Int, writeFailed: Bool,
+                        delays: ArraySlice<Double>) {
         guard let delay = delays.first,
               CrossDisplayRetry.needsRetry(target: move.target, resulting: resulting,
                                            sourceScreen: move.sourceScreen, resizable: move.resizable) else {
-            return finish(move, resulting: resulting, retries: retries)
+            return finish(move, resulting: resulting, retries: retries, writeFailed: writeFailed)
         }
         let retry = { [weak self] in
             guard let self else { return }
             switch move.window.withEnhancedUIOff({ self.write(move) }) {
-            case .read(let frame):
-                self.settle(move, resulting: frame ?? resulting, retries: retries + 1, delays: delays.dropFirst())
+            case let .read(frame, failed):
+                self.settle(move, resulting: frame ?? resulting, retries: retries + 1, writeFailed: failed,
+                            delays: delays.dropFirst())
             case nil, .timedOut:
                 // The app stopped answering: keep the last frame Kakel read.
-                self.finish(move, resulting: resulting, retries: retries + 1)
+                self.finish(move, resulting: resulting, retries: retries + 1, writeFailed: true)
             }
         }
         if delay > 0 {
@@ -134,12 +137,14 @@ final class ActionExecutor {
     }
 
     /// Clamp, history and the log line.
-    private func finish(_ move: Move, resulting: CGRect?, retries: Int) {
+    private func finish(_ move: Move, resulting: CGRect?, retries: Int, writeFailed: Bool) {
         var final = resulting
         var clamped = false
         // Restore puts the window back exactly, also where it hung off the screen
         // before (D13). Other actions move a window that could not shrink back on.
-        if move.action != .restore, let resulting,
+        // After a refused write (for example a full-screen window) the window is not
+        // where Kakel aimed, so there is nothing to clamp.
+        if move.action != .restore, !writeFailed, let resulting,
            let correction = Clamp.correction(for: resulting, on: move.visible, gap: move.gap) {
             let moved = move.window.withEnhancedUIOff { () -> CGRect? in
                 self.logFailures(move.window.move(to: correction.origin), action: move.action, window: move.window)

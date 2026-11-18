@@ -6,7 +6,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **State**
 
-- Phases 0 to 4 are closed. Phase 5 code is done; its manual checks are open.
+- Phases 0 to 5 are closed. Next: Phase 6 (settings pages, launch at login, README), after the author's go.
 - Later, after v1: see "After v1".
 - `make test` passes 133 tests. `make verify` passes 16 checks.
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
@@ -46,7 +46,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | Open |
+| 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -106,11 +106,11 @@ The user quits Rectangle first (Phase A step 11). Test in Finder, Safari, Termin
 
 ### Phase 5
 Displays, from the log (visible frames, Accessibility coordinates): the laptop at `0,39 2056x1290` on the left, the external display at `2056,-342 2560x1410` on the right. The external display sits higher than the laptop.
-- [ ] Every action lands on the display that holds most of the window. Try a window that sits across both displays.
-- [ ] Next and Previous Display: a left-half window lands on the left half of the other display; a maximized window stays maximized.
-- [ ] No window ends partly off-screen.
-- [ ] A window moved from the laptop to the larger display gets its full size (log: `match`, maybe `retried 1`) (agent checks).
-- [ ] Restore, one app: Left Half, Maximize, Restore puts the window back where it was before Left Half. Restore on a window Kakel never moved beeps and moves nothing.
+- [x] Every action lands on the display that holds most of the window. Try a window that sits across both displays. **Pass (the user, 2026-11-18).**
+- [x] Next and Previous Display: a left-half window lands on the left half of the other display; a maximized window stays maximized. **Pass (the user, 2026-11-18).** Log (agent): Safari, 9 display moves both ways, all `match`, for example `1028x1290` → `1028x1410` and `2560x1410` → `2056x1290`.
+- [x] No window ends partly off-screen. **Pass (the user, 2026-11-18).**
+- [x] A window moved from the laptop to the larger display gets its full size. **Pass (agent, 2026-11-18):** Rex maximized `2056x1290` → `2560x1410`, `match`, no retry needed. Rex in macOS full screen refused to move (`set position failed: AXError -25200`, `MISMATCH retried 2`): expected, macOS does not let apps move full-screen windows (DECISIONS section 4).
+- [x] Restore, one app: Left Half, Maximize, Restore puts the window back where it was before Left Half. Restore on a window Kakel never moved beeps and moves nothing. **Pass (the user, 2026-11-18).** Log: Finder `restore … match`, then `skipped: Kakel never moved this window`.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
@@ -269,6 +269,7 @@ Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by 
 ## Surprises
 
 - **Settings crashed with snapshots on (Phase 4, 2026-11-18).** Opening Settings in the release build aborted 0.6 s later: `swift_task_dealloc` → "freed pointer was not the last allocation", inside the specialized `Task.sleep(for:)` called from `WindowSnapshot.capture`. The debug build did not crash. With `debugSnapshots` off it did not crash (tested by the user). Crash report: `build/crash.ips` (git-ignored). A standalone test with the same code did not crash, so it looks like a compiler or runtime bug in this specialization. **Fix:** `WindowSnapshot` waits with `DispatchQueue.main.asyncAfter`. Kakel has no other `Task.sleep`; the one in KeyboardShortcuts serves `repeatingKeyDownEvents`, which Kakel does not use. **Rule:** avoid `Task.sleep` in Kakel.
+- **Full-screen windows cannot be moved (Phase 5).** A window in macOS full screen (its own Space) refuses every write with `AXError -25200` (`kAXErrorFailure`). Kakel logs the errors and `MISMATCH`, and moves nothing. Expected. Since this test, Kakel does not clamp after a refused write, so the log no longer says `clamped` for such a window.
 - **Window snapshots came out blank (Phase 4, R20).** `cacheDisplay` drew the title bar only: the glass sidebar never draws, and the SwiftUI page drew only sometimes. Standalone tests: `cacheDisplay` showed the page in some runs and not in others; `CALayer.render` and SwiftUI's `ImageRenderer` were no better. **Decision (the user):** remove snapshots (D27). The user sends a screenshot when a page needs a visual check. They can come back if development needs them.
 
 - **SwiftPM inside the sandbox (R16).** `swift package resolve` without `--disable-sandbox` fails with `sandbox-exec: sandbox_apply: Operation not permitted`. With the flag it works.
