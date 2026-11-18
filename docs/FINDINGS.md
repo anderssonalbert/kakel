@@ -7,7 +7,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 **State**
 
 - Phases 0, 1 and 2 are closed. Phase 3 code is done; **its manual checks are open**. See "Manual test checklist", Phase 3.
-- `make test` passes 107 tests. `make verify` passes 16 checks.
+- `make test` passes 113 tests. `make verify` passes 16 checks.
 - Before the Phase 3 manual checks: The user quits Rectangle and other window managers (Phase A step 11).
 - R17 decided (the user, option A): Kakel ships without the KeyboardShortcuts resource bundle and gets its own recorder in Phase 4 (DECISIONS D20).
 - `local.mk` fixed by the user (2026-11-18). `make app` signs with it.
@@ -44,7 +44,7 @@ Phase A step 11 (quit Rectangle and other window managers) is postponed. The use
 | 0 | Done | `make test` 1/1, `make verify` 15/15 (2026-11-18) | All pass (2026-11-18) |
 | 1 | Done | `make test` 92/92, `make verify` 16/16 (2026-11-18) | None needed |
 | 2 | Done, reviewed | `make test` 96/96, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
-| 3 | Done | `make test` 107/107, `make verify` 16/16 (2026-11-18) | Open |
+| 3 | Done, reviewed | `make test` 113/113, `make verify` 16/16 (2026-11-18) | Open |
 
 Commits: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -89,7 +89,7 @@ The user quits Rectangle first (Phase A step 11). Test in Finder, Safari, Termin
 - [ ] Left Half, Right Half, a corner, First Third, Maximize, Almost Maximize and Center each put the window where the name says.
 - [ ] The action moves the app that was in front before the menu opened, not Kakel (R6).
 - [ ] For each click, the log shows `match` (calculated = resulting, ±1 pt). Terminal may show `MISMATCH` by its character grid (agent checks).
-- [ ] A Finder sheet (for example File → Get Info is not a sheet; use Save As… in TextEdit) or a fixed-size window does not cause a crash or an error loop.
+- [ ] A sheet (open TextEdit → File → Save… and leave the sheet open) or a fixed-size window (System Settings, or Calculator) does not cause a crash or an error loop. With the sheet open, the log shows the move or `skipped: front window is a sheet`.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
@@ -129,13 +129,33 @@ Other results from Phase A:
 
 ## Phase 3: design choices (2026-11-18)
 
-- **Typed log (Phase 0 review finding 9, fixed).** `Log.write` takes only a `LogEvent`. Events have typed fields: action, bundle ID, frames, states, `AXError` codes. There is no free-text log call left, so a window title cannot reach the log.
+- **Typed log (Phase 0 review finding 9, fixed).** `Log.write` takes only a `LogEvent`. Events have typed fields: action, frames, states, `AXError` codes, and `LogToken`s for bundle ID, version and build. A `LogToken` allows only letters, digits, `.`, `-` and `_`, so a window title becomes `unknown`.
 - **Action log line**, all frames in Accessibility coordinates (y down): `leftHalf app com.apple.finder visible 0,38 1512x944 current … calculated … resulting … match`. `MISMATCH` when an edge is more than 1 pt off; `clamped` when Kakel moved the window back onto the screen.
 - A skipped action beeps and logs the reason, for example `skipped: no window`.
 - The system-wide fallback (D5, step 4) is used only when its window belongs to the front app.
 - Actions are disabled in the menu while Kakel lacks the permission.
 - Restore already works from the menu, with `RestoreHistory` keyed by `AXUIElement` and frames in Accessibility coordinates. Phase 5 tests it in 5 apps and adds the cross-display retry (D6).
-- Clamp uses the display the window was meant for, so a display move clamps to the new display.
+- Clamp uses the display the window was meant for, so a display move clamps to the new display. It ignores overflow up to 1 pt.
+- Restore does not clamp. It puts the window back exactly where it was (D13).
+- A hung app: Kakel sets one 1 s timeout for all Accessibility calls and stops at the first call that times out. The log says `skipped: app not responding`.
+- An unreadable read-back is logged as `resulting unreadable MISMATCH`.
+
+## Phase 3 code review (2026-11-18)
+
+`/code-review high` on `4b3dd20..5b7f52b`. All 10 findings are fixed in `6107168` (the fixes share files, so one commit lists them all).
+
+| # | Finding |
+|---|---|
+| 1 | Restore went through the clamp, so a window that hung off the screen did not go back to its place. |
+| 2 | A hung app could block Kakel for many seconds: the 1 s timeout applied to each of about 10 calls. |
+| 3 | An unreadable read-back fell back to the target frame, so the log said `match`. |
+| 4 | Bundle ID, version and build were free `String`s in `LogEvent`. |
+| 5 | The clamp check had no tolerance, so 0.5 pt of rounding caused a second write. |
+| 6 | Enhanced UI went off and on twice in an action that needed a clamp. |
+| 7 | Timeouts were set per element, and the global one only by side effect. |
+| 8 | No screen was logged as "window frame unreadable". |
+| 9 | `LogEventTests.swift` held three test types. |
+| 10 | `Log.write` made a new `os.Logger` for each event. |
 
 ## Phase 2 code review (2026-11-18)
 
