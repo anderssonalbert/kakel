@@ -12,3 +12,6 @@ local.mk
 
 # Reference clones (Rectangle, Clip). Read only, not part of Kakel.
 reference/
+
+# Local mise settings (nono profile).
+mise.local.toml
