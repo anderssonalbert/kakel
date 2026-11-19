@@ -67,22 +67,23 @@ else
     pass "no log call interpolates a title"
 fi
 
-# 4. Info.plist: bundle ID, agent app, no URL types or Services.
-PLIST_ID=$(plutil -extract CFBundleIdentifier raw Resources/Info.plist)
+# 4. Info.plist of the built app: bundle ID, agent app, no URL types or Services.
+PLIST="$APP/Contents/Info.plist"
+PLIST_ID=$(plutil -extract CFBundleIdentifier raw "$PLIST")
 if [[ "$PLIST_ID" == "$BUNDLE_ID" ]]; then
     pass "Info.plist bundle ID is $BUNDLE_ID"
 else
     fail "Info.plist bundle ID '$PLIST_ID' differs from BUNDLE_ID '$BUNDLE_ID'"
 fi
 
-if [[ "$(plutil -extract LSUIElement raw Resources/Info.plist 2>/dev/null)" == "true" ]]; then
+if [[ "$(plutil -extract LSUIElement raw "$PLIST" 2>/dev/null)" == "true" ]]; then
     pass "Info.plist has LSUIElement = true"
 else
     fail "Info.plist lacks LSUIElement = true"
 fi
 
-if plutil -extract CFBundleURLTypes raw Resources/Info.plist >/dev/null 2>&1 \
-    || plutil -extract NSServices raw Resources/Info.plist >/dev/null 2>&1; then
+if plutil -extract CFBundleURLTypes raw "$PLIST" >/dev/null 2>&1 \
+    || plutil -extract NSServices raw "$PLIST" >/dev/null 2>&1; then
     fail "Info.plist declares URL types or Services"
 else
     pass "Info.plist declares no URL types or Services"
@@ -153,13 +154,18 @@ else
     pass "no KeyboardShortcuts recorder or Shortcut.description in Sources"
 fi
 
-# 8. The app icon (compiled from Resources/AppIcon.icon) is inside the app and named in Info.plist.
+# 8. The app icon (compiled from Resources/AppIcon.icon) is inside the app. The built
+# Info.plist names it as actool did, and Assets.car holds an icon of that name.
+ICON_NAME="$(plutil -extract CFBundleIconName raw "$PLIST" 2>/dev/null)"
 if [[ -f "$APP/Contents/Resources/Assets.car" && -f "$APP/Contents/Resources/AppIcon.icns" ]] \
-    && [[ "$(plutil -extract CFBundleIconName raw Resources/Info.plist 2>/dev/null)" == "AppIcon" ]] \
-    && [[ "$(plutil -extract CFBundleIconFile raw Resources/Info.plist 2>/dev/null)" == "AppIcon" ]]; then
+    && [[ "$ICON_NAME" == "AppIcon" ]] \
+    && [[ "$(plutil -extract CFBundleIconFile raw "$PLIST" 2>/dev/null)" == "AppIcon" ]] \
+    && [[ "$(plutil -extract CFBundleIconName raw build/AppIcon-partial.plist 2>/dev/null)" == "$ICON_NAME" ]] \
+    && xcrun assetutil --info "$APP/Contents/Resources/Assets.car" 2>/dev/null \
+        | grep -q "\"Name\" : \"$ICON_NAME\""; then
     pass "app icon is inside the app"
 else
-    fail "app icon missing (Assets.car and AppIcon.icns in Contents/Resources, CFBundleIconName and CFBundleIconFile = AppIcon)"
+    fail "app icon missing (Assets.car with icon AppIcon and AppIcon.icns in Contents/Resources; CFBundleIconName and CFBundleIconFile = AppIcon in the built and actool Info.plist)"
 fi
 
 # 9. Strict signature check.

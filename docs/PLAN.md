@@ -2,7 +2,7 @@
 
 This plan is for a Claude Code agent. `docs/DECISIONS.md` gives the reasons for each choice (D1–D27, risks R1–R20). `CLAUDE.md` gives the hard rules.
 
-**Status (2026-11-18):** Phases A to 6 are done. Phase 7 is in progress: size cycling is built and tested; the author's day of use is next. Details and open items: `docs/FINDINGS.md`, "Current status".
+**Status (2026-11-19):** All phases, A to 7, are done. Details and open items: `docs/FINDINGS.md`, "Current status".
 
 Rules for every phase:
 - Each phase ends with a working build, `make test` and `make verify` passing, the manual checks done, and one git commit (or more).
@@ -207,13 +207,13 @@ If the user has only one display, test the display part with an external display
 - Fix everything in `FINDINGS.md` that is marked open and in scope. (2026-11-18: none was left.)
 - Size cycling, as in the author's Rectangle (D14). Added at the author's request before the day of use. **Done, reviewed and tested (2026-11-18).**
 - README: list every Accessibility call Kakel makes, and why. **Done (2026-11-18).**
-- Final `make verify`, `/code-review high` over the whole project, after the day of use.
+- Final `make verify` and `/code-review high`, after the day of use. **Done (2026-11-19).**
 - Update `FINDINGS.md` "Current status".
 
 **Acceptance:**
 - Size cycling works as in the author's Rectangle (manual). **Pass (2026-11-18).**
-- One day of normal use with no crash and no stuck hotkey (manual).
-- `make logs` after that day shows calculated = resulting for normal apps.
+- One day of normal use with no crash and no stuck hotkey (manual). **Pass (2026-11-19).**
+- `make logs` after that day shows calculated = resulting for normal apps. **Pass (2026-11-19).**
 - `FINDINGS.md` lists every manual check with a date and a result.
 
 ---

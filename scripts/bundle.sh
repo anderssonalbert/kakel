@@ -22,10 +22,28 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 # App icon: The author's Icon Composer file. actool writes Assets.car (the Liquid Glass
 # icon macOS 26 shows) and AppIcon.icns (a flat fallback) into the app. Needs Xcode.
-xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" \
+# actool can exit 0 after an error, so bundle.sh also looks for error lines and the files.
+ACTOOL_OUT="$(xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" \
     --platform macosx --minimum-deployment-target 26.0 --app-icon AppIcon \
     --output-partial-info-plist build/AppIcon-partial.plist \
-    --output-format human-readable-text >/dev/null
+    --output-format human-readable-text)"
+if grep -qiE 'error|warning' <<<"$ACTOOL_OUT"; then
+    echo "$ACTOOL_OUT" >&2
+fi
+if grep -qi 'error' <<<"$ACTOOL_OUT" \
+    || [[ ! -f "$APP/Contents/Resources/Assets.car" || ! -f "$APP/Contents/Resources/AppIcon.icns" ]]; then
+    echo "bundle: actool did not compile the app icon" >&2
+    exit 1
+fi
+# Info.plist names the icon by hand. Stop when actool names it differently.
+for KEY in CFBundleIconName CFBundleIconFile; do
+    WANT="$(plutil -extract "$KEY" raw build/AppIcon-partial.plist 2>/dev/null || true)"
+    HAVE="$(plutil -extract "$KEY" raw Resources/Info.plist 2>/dev/null || true)"
+    if [[ "$WANT" != "$HAVE" ]]; then
+        echo "bundle: $KEY is '$HAVE' in Info.plist, but actool wrote '$WANT'" >&2
+        exit 1
+    fi
+done
 
 # No KeyboardShortcuts resource bundle (DECISIONS D20): Kakel never calls the
 # code that reads it. verify.sh check 7 enforces that.

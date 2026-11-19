@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Kakel's icon glyph: four tiles, the same shapes as scripts/make-icon.swift.
+  <!-- Kakel's icon glyph: four tiles, Kakel's own shapes.
        Transparent background, for a layer in Icon Composer. -->
   <g fill="#FFFFFF">
     <rect x="292" y="292" width="198" height="198" rx="46"/>

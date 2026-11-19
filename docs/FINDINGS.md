@@ -2,20 +2,28 @@
 
 Test results, open items and surprises. Read "Current status" first when you resume work.
 
-## Current status (2026-11-18)
+## Current status (2026-11-19)
 
 **Where we are**
 
-- Kakel works and is in daily use on the author's Mac. Phases A to 6 are closed. Phase 7 (polish and final check) is in progress.
-- Phase 7 so far: size cycling added at the author's request (D14), reviewed and tested; the README lists every Accessibility call Kakel makes; Kakel has an app icon: The author's Icon Composer file, compiled by `actool` in `bundle.sh`. **Works (the user, 2026-11-18).**
+- Kakel works and is in daily use on the author's Mac. All phases, A to 7, are closed (2026-11-19).
+- Phase 7: Kakel has size cycling, added at the author's request (D14). It is reviewed and tested.
+- Phase 7: the README lists every Accessibility call Kakel makes.
+- Phase 7: Kakel has an app icon. It is the author's Icon Composer file. `actool` in `bundle.sh` compiles it. **Works (the user, 2026-11-18).**
 - `make test` passes 152 tests. `make verify` passes 17 checks. The README build from a clean clone works.
 - The repo has a private GitHub remote (`origin`). The user pushes; the agent only commits. The history was checked for private data before the first push (2026-11-18).
 
-**Day of use: pass (2026-11-19).** the user: "things are working good". Log (agent): Kakel ran from the 2026-11-18 13:08 launch to the end of the day with no relaunch, so no crash. 132 actions in 9 apps. 131 match. One `MISMATCH`: Hyvel at 14:30:14 did not answer within the 1 s timeout (`AXError -25204`), so Kakel logged the failure and moved nothing. Hyvel's next action, at 14:35, matched. `make test` 152/152, `make verify` all pass (2026-11-19).
+**Day of use: pass (2026-11-19).** the user: "things are working good". Log (agent), from the 2026-11-18 13:08 launch to 2026-11-19 16:29:
+- Kakel did not relaunch, so it did not crash.
+- 227 actions in 11 apps. 225 match. None was skipped.
+- `MISMATCH` 1: IntelliJ, 2026-11-18 16:55. A 650×400 window kept its size on Maximize. A fixed-size window does that by design.
+- `MISMATCH` 2: Hyvel, 2026-11-19 14:30. Hyvel did not answer within the 1 s timeout (`AXError -25204`). Kakel logged the failure and moved nothing. Hyvel's next action, at 14:35, matched.
+- Gemini, 2026-11-18 20:43: the size write returned `AXError -25205`. The window still got its frame, so the line says `match`.
+- 2026-11-19 alone: 131 actions in 9 apps, 130 match. `make test` 152/152, `make verify` all pass (2026-11-19).
 
 **Next**
 
-- `/code-review high` over the whole project, if the user wants it. Then close Phase 7.
+- Nothing. v1 is done. The open items below are optional or the author's.
 
 **Open items**
 
@@ -70,7 +78,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 6 | Done, reviewed | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Pass, except logout/login (later) |
-| 7 | Done except the final review | `make test` 152/152, `make verify` pass (2026-11-19) | Cycling: pass (2026-11-18). Day of use: pass (2026-11-19) |
+| 7 | Done, reviewed | `make test` 152/152, `make verify` 17/17 (2026-11-19) | Cycling: pass (2026-11-18). Day of use: pass (2026-11-19) |
 
 Each phase's commits are in `git log`. Early ones: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
@@ -200,6 +208,19 @@ Only if development needs it: window snapshots (D27), removed in Phase 4.
 - If the user wants something: a "Raise pinned window" hotkey (mark a window, one key brings it to the front), after a short test of whether `kAXRaiseAction` crosses apps without activation on macOS 26. A true pin would need Screen Recording (copy approach) or private APIs with SIP partly off.
 
 Not wanted: Todo mode. Out of scope: drag-to-snap (Rectangle's "Snap windows by dragging").
+
+## Phase 7 final code review (2026-11-19)
+
+`/code-review high` on `origin/main...HEAD` (app icon, scripts, docs). All 6 findings are nits. All are fixed in one commit.
+
+| # | Finding |
+|---|---|
+| 1 | The day-of-use counts were wrong (132 actions, 131 match). They also left out 2026-11-18 evening. |
+| 2 | `bundle.sh` hid actool's output, so `make install` could ship a broken icon without a message. |
+| 3 | Verify check 8 read the source Info.plist and never checked the icon name in `Assets.car`. Check 4 read the source too. |
+| 4 | `bundle.sh` wrote actool's partial Info.plist and never used it. Now it stops when the names differ. |
+| 5 | The SVG comment named the deleted `scripts/make-icon.swift`. |
+| 6 | Long doc sentences, and the README's `make verify` list missed the icon check. |
 
 ## Phase 7 code review: size cycling (2026-11-18)
 

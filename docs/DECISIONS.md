@@ -255,7 +255,10 @@ kakel/
 ## 10. Change log
 
 **2026-11-18, Phase 7**
-- App icon: The author's Icon Composer file `Resources/AppIcon.icon` (four tiles as a glass layer on a purple gradient). `bundle.sh` compiles it with `xcrun actool` into `Assets.car` (the Liquid Glass icon) and `AppIcon.icns` (flat fallback); `Info.plist` names both (`CFBundleIconName`, `CFBundleIconFile`); `make verify` checks them. Building needs full Xcode. A code-drawn `.icns` came first and was replaced the same day. The glyph is Kakel's own shapes, not an SF Symbol (Apple's license does not allow SF Symbols in app icons).
+- App icon: The author's Icon Composer file `Resources/AppIcon.icon`. It shows four tiles as a glass layer on a purple gradient.
+- `bundle.sh` compiles the icon with `xcrun actool`. actool writes `Assets.car` (the Liquid Glass icon) and `AppIcon.icns` (a flat fallback).
+- `Info.plist` names the icon in `CFBundleIconName` and `CFBundleIconFile`. `bundle.sh` stops when actool names another icon. `make verify` checks the built app.
+- Building the icon needs full Xcode. A code-drawn `.icns` came first and was replaced the same day. The glyph is Kakel's own shapes, not an SF Symbol (Apple's license does not allow SF Symbols in app icons).
 - Size cycling moves into v1 (the user's request): D14 now cycles as in the author's Rectangle. `RestoreHistory` became `WindowHistory`, which also keeps the last action per window.
 
 **2026-11-18, Phase 4**

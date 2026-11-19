@@ -50,7 +50,7 @@ Kakel has no download. Build it from source with Xcode and an Apple Development 
    ```
 5. macOS asks for the Accessibility permission. Open System Settings → Privacy & Security → Accessibility and turn on Kakel. The menu shows a warning until you do.
 
-`make test` runs the unit tests. `make verify` checks the signature, entitlements, dependencies and source rules. `make logs` shows Kakel's log.
+`make test` runs the unit tests. `make verify` checks the signature, entitlements, dependencies, source rules and app icon. `make logs` shows Kakel's log.
 
 ## Usage
 
