@@ -11,13 +11,11 @@ Test results, open items and surprises. Read "Current status" first when you res
 - `make test` passes 152 tests. `make verify` passes 17 checks. The README build from a clean clone works.
 - The repo has a private GitHub remote (`origin`). The user pushes; the agent only commits. The history was checked for private data before the first push (2026-11-18).
 
-**Paused (2026-11-18, the user).** Resume here.
+**Day of use: pass (2026-11-19).** the user: "things are working good". Log (agent): Kakel ran from the 2026-11-18 13:08 launch to the end of the day with no relaunch, so no crash. 132 actions in 9 apps. 131 match. One `MISMATCH`: Hyvel at 14:30:14 did not answer within the 1 s timeout (`AXError -25204`), so Kakel logged the failure and moved nothing. Hyvel's next action, at 14:35, matched. `make test` 152/152, `make verify` all pass (2026-11-19).
 
 **Next**
 
-1. The user uses Kakel for one normal day. He notes any crash, stuck hotkey or misplaced window, with the time.
-2. The agent reads `make logs` for crashes, errors and `MISMATCH` on normal apps (a fixed-size or full-screen window gives `MISMATCH` by design).
-3. Final `make verify` and `/code-review high` over the whole project. Close Phase 7 and update this section.
+- `/code-review high` over the whole project, if the user wants it. Then close Phase 7.
 
 **Open items**
 
@@ -72,7 +70,7 @@ Phase A step 11 is done: The user quit Rectangle, and it is not active (2026-11-
 | 4 | Done, reviewed | `make test` 124/124, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 5 | Done, reviewed | `make test` 133/133, `make verify` 16/16 (2026-11-18) | All pass (2026-11-18) |
 | 6 | Done, reviewed | `make test` 137/137, `make verify` 16/16 (2026-11-18) | Pass, except logout/login (later) |
-| 7 | In progress: size cycling done and reviewed | `make test` 152/152, `make verify` 16/16 (2026-11-18) | Cycling: pass (2026-11-18). Day of use: open |
+| 7 | Done except the final review | `make test` 152/152, `make verify` pass (2026-11-19) | Cycling: pass (2026-11-18). Day of use: pass (2026-11-19) |
 
 Each phase's commits are in `git log`. Early ones: Phase 1 `e94516a`, review fixes `e8f1cb2`, `64563a5`, `701ae0f`, `26b83e9`, `aecd0c9`, `a1a688b`, `6f611ca`, `10d6d48`, `a1af63e`. Phase A docs `b6c6d84`; Phase 0 `9ab7c2f`; review fixes `4c738ba`, `ffcddbe`, `bc9b453`, `baebb5f`; R17 option A `c0695e7`.
 
