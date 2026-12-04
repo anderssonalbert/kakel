@@ -4,6 +4,8 @@ Kakel moves and resizes the front window with keyboard shortcuts, like Rectangle
 
 Kakel works on macOS 26 or higher.
 
+Kakel is a personal project. You may read the code and use it for inspiration. You may also build Kakel for your own Mac. A compiled version is not meant to be distributed, and there is no download.
+
 * [Features](#features)
 * [Install](#install)
 * [Usage](#usage)
@@ -33,22 +35,38 @@ Kakel works on macOS 26 or higher.
 
 ## Install
 
-Kakel has no download. Build it from source with Xcode and an Apple Development certificate. A free Apple ID is enough. Xcode's `actool` compiles the app icon.
+Kakel has no download. You build it from source on your own Mac.
 
-1. In Xcode, open Settings → Accounts and add your Apple ID. Then choose Manage Certificates → + → Apple Development.
-2. Find your signing identity:
+### Requirements
+
+* macOS 26 or higher
+* Xcode 26 (the full app, not only the command line tools). `make app` uses Xcode's `actool` to compile the app icon.
+* An Apple ID, added to Xcode. A free account is enough.
+* An Apple Development certificate in your keychain. Kakel needs a real certificate, so macOS keeps the Accessibility permission when you rebuild.
+* Git and `make`. Both come with Xcode.
+
+### Steps
+
+1. Download the code:
+   ```sh
+   git clone https://github.com/anderssonalbert/kakel.git
+   cd kakel
+   ```
+2. In Xcode, open Settings → Accounts and add your Apple ID. Then choose Manage Certificates → + → Apple Development.
+3. Find your signing identity:
    ```sh
    security find-identity -v -p codesigning
    ```
-3. Create a file `local.mk` with your certificate's SHA-1 fingerprint (the 40-character hex string from step 2). Git ignores this file.
+4. Create a file `local.mk` with your certificate's SHA-1 fingerprint (the 40-character hex string from step 3). Git ignores this file.
    ```make
    SIGN_IDENTITY = <SHA-1 fingerprint>
    ```
-4. Build Kakel, sign it, copy it to `~/Applications` and open it:
+5. Build Kakel, sign it, copy it to `~/Applications` and open it:
    ```sh
    make install
    ```
-5. macOS asks for the Accessibility permission. Open System Settings → Privacy & Security → Accessibility and turn on Kakel. The menu shows a warning until you do.
+   The first build downloads KeyboardShortcuts from GitHub.
+6. macOS asks for the Accessibility permission. Open System Settings → Privacy & Security → Accessibility and turn on Kakel. The menu shows a warning until you do.
 
 `make test` runs the unit tests. `make verify` checks the signature, entitlements, dependencies, source rules and app icon. `make logs` shows Kakel's log.
 

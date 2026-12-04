@@ -196,7 +196,7 @@ Other results from Phase A:
 ## After v1
 
 The user wants these after the first stable version (2026-11-18). Size cycling moved into v1 in Phase 7 (D14).
-- **Centering** on Next/Previous Display, as in the author's Rectangle. v1 keeps D11: the window keeps its spot.
+- **Centering** on Next/Previous Display, as in his Rectangle. v1 keeps D11: the window keeps its spot.
 - **Moving the pointer** with the window to the other display.
 
 Only if development needs it: window snapshots (D27), removed in Phase 4.
