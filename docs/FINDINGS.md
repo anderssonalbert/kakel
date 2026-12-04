@@ -27,6 +27,7 @@ Test results, open items and surprises. Read "Current status" first when you res
 
 **Open items**
 
+- B1: Next Display to the 3440×1410 display leaves the window 52 pt short. Not fixed yet. See "Known bugs".
 - R14: logout and login with Launch at login on (the user, any time; registration already works).
 - Accepted for v1, no fix planned: R10 (stale `visibleFrame` right after a Dock change), R11 (shortcuts work during Mission Control), R12 (Restore tested in one app only; fix if the user sees it fail).
 - After v1: centering on Next/Previous Display, moving the pointer with the window, window snapshots if development needs them. See "After v1".
@@ -153,9 +154,21 @@ Displays, from the log (visible frames, Accessibility coordinates): the laptop a
 
 ### Phase 7
 - [x] Size cycling, as in the author's Rectangle (D14): halves ½ → ⅔ → ⅓ → ½; corner widths the same; First Third → Center → Last; Last Third the other way; First Two Thirds ↔ Last Two Thirds; a moved window starts over. **Pass (the user, 2026-11-18).** Log (agent): Rex `leftHalf`, `leftHalf ⅔`, `leftHalf ⅓`, `leftHalf`; `rightHalf` the same; `firstThird → centerThird`, `firstThird → lastThird`; `lastTwoThirds → firstTwoThirds`; all `match`. Calculator (fixed size) did not cycle; its `MISMATCH` lines are its fixed size.
-- [ ] One day of normal use with no crash and no stuck hotkey.
-- [ ] `make logs` after that day shows `match` for normal apps (agent checks).
-- [ ] `FINDINGS.md` lists every manual check with a date and a result.
+- [x] One day of normal use with no crash and no stuck hotkey. **Pass (the user, 2026-11-19).** Still no crash after two more weeks (agent, log to 2026-12-04).
+- [x] `make logs` after that day shows `match` for normal apps (agent checks). **Pass (agent, 2026-11-19):** 225 of 227 actions match. See "Current status". Recheck 2026-12-04: 1,031 of 1,055 actions match since then; one new bug, B1.
+- [x] `FINDINGS.md` lists every manual check with a date and a result. **Pass (agent, 2026-12-04).** Only R14 logout and login is open.
+
+## Known bugs
+
+### B1: Next Display to the 3440×1410 display leaves the window 52 pt short (found 2026-12-04)
+
+- **Seen:** 16 `MISMATCH` lines from 2026-12-01 to 2026-12-03 (agent, from `make logs`). All are Next Display from the built-in display (2056×1290) to a 3440×1410 display.
+- **Apps:** Teams, Outlook, IntelliJ, Ghostty and Claude. Several apps, so the cause is not one app.
+- **What happens:** position and width are right. The height is 1356 instead of 1408. Example: `calculated 1,31 3438x1408 resulting 1,31 3438x1356`.
+- **Not seen:** moves to the 2560×1410 display match, except one Brave case on 2026-11-30 (`2558x1408` became `2288x1408`).
+- **Guess, not confirmed:** `CrossDisplayRetry` retries only when the old display seems to limit the size. Here the result (1356) is taller than the old display (1290), so no retry runs.
+- **Workaround:** press an action again, for example Maximize, after the move.
+- **Next step:** write a failing test in `CrossDisplayRetryTests` with these frames, then fix it.
 
 ## Sandbox test (R19, DECISIONS section 6)
 
